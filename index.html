@@ -361,6 +361,25 @@ button:not(:disabled):active{transform:scale(.965);transition-duration:.07s,.1s,
 .bar>i{transition:width .8s var(--e-dec)}
 #toast{transition:opacity .25s var(--e-std),transform .45s var(--e-dec)}
 #splash{transition:opacity .45s var(--e-std),visibility .45s}
+
+/* live match extras */
+.mgstat{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;padding:0 8px 10px;color:var(--ink)}
+.mgstat .pbar{flex:1;height:6px;border-radius:3px;background:rgba(255,75,65,.45);overflow:hidden}
+.mgstat .pbar i{display:block;height:100%;background:var(--g);border-radius:3px;transition:width .6s var(--e-std)}
+.sdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--y);margin-left:2px;animation:pulse 1.2s infinite}
+.mgl.tip{background:rgba(255,212,59,.1);font-style:italic}
+.mgsug{background:rgba(255,212,59,.07);border:1px solid rgba(255,212,59,.25);border-radius:14px;padding:10px;margin:8px 0 2px}
+.sgb{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;font-size:13px;padding:9px 10px;border-radius:11px;background:var(--card2);margin-top:6px}
+.sgb em,.pl2 em{font-style:normal;font-size:10.5px;color:var(--y);font-weight:700}
+.mgflash{position:fixed;left:0;right:0;top:24%;text-align:center;pointer-events:none;z-index:70;display:flex;flex-direction:column;gap:6px;animation:mgfl 1.6s var(--e-dec) forwards}
+.mgflash b{font-size:46px;font-weight:900;letter-spacing:-1.5px;color:var(--g);text-shadow:0 4px 30px rgba(61,220,132,.55)}
+.mgflash.r b{font-size:26px;color:var(--r);text-shadow:0 4px 24px rgba(255,75,65,.5)}
+.mgflash.y b{font-size:30px;color:var(--y);text-shadow:0 4px 24px rgba(255,212,59,.5)}
+.mgflash span{font-size:16px;font-weight:700;color:var(--ink)}
+@keyframes mgfl{0%{opacity:0;transform:scale(.7)}16%{opacity:1;transform:scale(1.08)}28%{transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.mgsc .opt.wide{width:100%;flex-direction:row;justify-content:space-between;align-items:center;gap:12px;margin-top:8px;padding:12px 14px;text-align:left;min-height:56px}
+.mgsc .opt.wide>span:first-child{font-weight:700}
+.mgsc .opt.wide>span+span{text-align:right;max-width:46%}
 </style>
 </head>
 <body>
@@ -2526,7 +2545,7 @@ function mgMarket(g){
   g.mkt=out.sort((a,b)=>b.o-a.o);
 }
 const mgAvail=p=>!p.inj&&!p.sus;
-const mgEff=p=>p.o*(.94+.06*p.f/100)*(.97+.06*p.m/100);
+const mgEff=p=>p.o*(.85+.15*(p.lf!=null?p.lf:p.f)/100)*(.97+.06*p.m/100);
 function mgAuto(g){
   const need=FORMS[g.form],xi=[];
   POSL.forEach(pos=>{xi.push(...g.squad.filter(p=>p.p===pos&&mgAvail(p)).sort((a,b)=>mgEff(b)-mgEff(a)).slice(0,need[pos]).map(p=>p.id))});
@@ -2577,14 +2596,19 @@ function mgBuild(g){
     const kind=Math.random()<.5?pick(kinds):pick(['pen_for','goal_for','red_for']),should=Math.random()<acc?true:false;
     incs.push({t,kind,ok:should,hint:Math.random()<.75?should:!should});}
   incs.sort((a,b)=>a.t-b.t);
-  return{g,uh,opp,derby,cup:ct?g.cup.r:-1,ref,acc,oStr:ssStr(opp,g.yr),oNames:on,t:0,add:1+Math.floor(rnd(0,4))+Math.floor(n/2),su:0,so:0,xi:mgXI(g).map(p=>({...p})),bench:g.squad.filter(p=>mgAvail(p)&&!g.xi.includes(p.id)).map(p=>({...p})),subs:3,tac:g.tac,reds:0,oReds:0,tm:1,tmO:1,log:[],incs,wait:null,sp:1,ht:0,done:false,sc:[],yel:{},myY:0,oy:0,phase:'pre',stats:{su:0,so:0,sh:0,sho:0},goalsBy:{},red:[],inj:[],cards:[],evs:[]};
+  return{g,uh,opp,derby,cup:ct?g.cup.r:-1,ref,acc,oStr:ssStr(opp,g.yr),oNames:on,t:0,add:1+Math.floor(rnd(0,4))+Math.floor(n/2),su:0,so:0,xi:mgXI(g).map(p=>({...p,lf:p.f})),bench:g.squad.filter(p=>mgAvail(p)&&!g.xi.includes(p.id)).map(p=>({...p,lf:p.f})),poss:.5,tipped:{},sets:[{t:Math.floor(rnd(10,30)),k:'corner'},{t:Math.floor(rnd(31,44)),k:'fk'},{t:Math.floor(rnd(52,66)),k:'counter'},{t:Math.floor(rnd(67,82)),k:Math.random()<.5?'corner':'fk'}],subs:3,tac:g.tac,reds:0,oReds:0,tm:1,tmO:1,log:[],incs,wait:null,sp:1,ht:0,done:false,sc:[],yel:{},myY:0,oy:0,phase:'pre',stats:{su:0,so:0,sh:0,sho:0},goalsBy:{},red:[],inj:[],cards:[],evs:[]};
 }
 function mgUserStr(m){return mgStr(m.xi.filter(p=>!p.out),m.tac,m.reds,m.tm*(m.myY>=2?.97:1))}
 function mgScorer(xi){const w=xi.filter(p=>!p.out).map(p=>({p,w:p.p==='FWD'?6:p.p==='MID'?2:p.p==='DEF'?.6:0})),tot=w.reduce((a,x)=>a+x.w,0);let r=Math.random()*tot;for(const x of w){r-=x.w;if(r<=0)return x.p}return w.length?w[0].p:xi[0]||{n:'A player',p:'FWD'}}
-function mgGoal(m,user,note){
-  const t=m.t;
-  if(user){m.su++;const p=mgScorer(m.xi);m.goalsBy[p.id]=(m.goalsBy[p.id]||0)+1;m.sc.push({t,n:p.n,u:1});mgLog(m,t,'GOAL! '+p.n+' scores for '+tName(m.g.club)+(note?' ('+note+')':'')+'.','goal');setTimeout(()=>{applause(5)},50)}
-  else{m.so++;const n=pick(m.oNames);m.sc.push({t,n,u:0});mgLog(m,t,'Goal for '+tName(m.opp)+'. '+n+' finds the net'+(note?' ('+note+')':'')+'.','ogoal');setTimeout(gasp,50)}
+const GOALTX=['GOAL! {n} scores for {c}{x}.','{n} finds the net{x}! The away end erupts.','What a strike from {n}{x}!','{n} makes no mistake{x}. {c} celebrate.'];
+const OGOALTX=['Goal for {c}. {n} finds the net{x}.','{n} scores for {c}{x}. A blow.','{c} strike{x}! {n} with the finish.'];
+function mgGoal(m,user,note,who){
+  const t=m.t,x=note?' ('+note+')':'';
+  if(user){m.su++;m.stats.sh++;const p=who||mgScorer(m.xi);m.goalsBy[p.id]=(m.goalsBy[p.id]||0)+1;m.sc.push({t,n:p.n,u:1});
+    let tx=pick(GOALTX).replace('{n}',p.n).replace('{c}',tName(m.g.club)).replace('{x}',x);
+    mgLog(m,t,tx,'goal');setTimeout(()=>{applause(5)},50);buzz(60);mgFlash('GOAL!',p.n+' '+t+"'",'g');
+    if(p.used&&p.on!=null){mgLog(m,t,'SUPER SUB! '+p.n+' scores off the bench.','goal');ach('m_super')}}
+  else{m.so++;m.stats.sho++;const n=pick(m.oNames);m.sc.push({t,n,u:0});mgLog(m,t,pick(OGOALTX).replace('{n}',n).replace('{c}',tName(m.opp)).replace('{x}',x),'ogoal');setTimeout(gasp,50);mgFlash('Goal for '+tName(m.opp),n+' '+t+"'",'r')}
 }
 const tName=c=>{const t=tByCode(c);return t?t[0]:c};
 function mgYellow(m,user){
@@ -2598,10 +2622,11 @@ function mgStep(){
   m.t++;
   if(m.t===46&&!m.ht){m.ht=1;m.t=45;m.wait={k:'ht'};mgLog(m,45,'Half time: '+tName(m.g.club)+' '+m.su+'-'+m.so+' '+tName(m.opp)+'.','ht');return}
   if(m.t>90+m.add){m.done=true;m.t=90+m.add;m.wait={k:'ft'};mgLog(m,m.t,'Full time: '+tName(m.g.club)+' '+m.su+'-'+m.so+' '+tName(m.opp)+'.','ht');return}
+  mgFun(m);if(m.wait)return;
   if(m.incs.length&&m.incs[0].t<=m.t&&m.t<=90){const I=m.incs.shift();mgIncText(m,I);if(FORKIND.includes(I.kind)){mgResolveFor(I);return}m.wait={k:'inc',I};return}
   if(m.t===1)mgLog(m,1,'Kick-off. '+m.ref.name+' gets us underway.','ht');
   const U=mgUserStr(m),oAtt=m.oStr*TACS.bal.a*(1-.09*m.oReds)*m.tmO,oDef=m.oStr*(1-.09*m.oReds)*m.tmO;
-  const lamU=.95*U.att/oDef*(m.uh?1.1:.93),lamO=1.0*oAtt/U.def*(m.uh?.93:1.1),span=90+m.add;
+  const ao=m.allout?1:0,lamU=.74*U.att/oDef*(m.uh?1.1:.93)*(ao?1.25:1),lamO=1.0*oAtt/U.def*(m.uh?.93:1.1)*(ao?1.35:1),span=90+m.add;
   if(Math.random()<lamU/span)mgGoal(m,1);
   else if(Math.random()<.04){const p=mgScorer(m.xi);m.stats.sh++;mgLog(m,m.t,pick(MISS).replace('{n}',p.n),'')}
   if(Math.random()<lamO/span)mgGoal(m,0);
@@ -2634,7 +2659,7 @@ function mgResolveFor(I){
   if(reviewed&&!fin)mgLog(m,m.t,'VAR check. The decision is overturned.','');
   else if(reviewed)mgLog(m,m.t,'VAR check. The decision stands.','ok');
   if(!fin)return;
-  if(I.kind==='pen_for'){if(Math.random()<.76)mgGoal(m,1,'penalty');else mgLog(m,m.t,'The penalty is saved.','')}
+  if(I.kind==='pen_for'){m.wait={k:'pen'};return}
   else if(I.kind==='goal_for')mgGoal(m,1);
   else{m.oReds++;mgLog(m,m.t,tName(m.opp)+' are down to '+(11-m.oReds)+'.','ok')}
 }
@@ -2692,12 +2717,13 @@ function mgDraw(){
   const my=tByCode(m.g.club),op=tByCode(m.opp);
   $('#mgm .mgscore').innerHTML=`<div class="mgt"><span class="tn">${my[1]}</span><b>${m.su}</b></div><div class="mgc"><span class="chip y">${mgMin(m.t)}</span></div><div class="mgt"><b>${m.so}</b><span class="tn">${op[1]}</span></div>`;
   $('#mgm .mgfeed').innerHTML=m.log.slice(0,60).map(l=>`<div class="mgl ${l.cls}"><b>${l.t}</b><span>${l.txt}</span></div>`).join('');
-  const bt=$('#mg-subs');if(bt)bt.textContent='Subs '+m.subs;
+  const bt=$('#mg-subs');if(bt)bt.innerHTML='Subs '+m.subs+(m.subs>0&&mgSuggest(m).length?' <i class="sdot"></i>':'');
+  const st=$('#mgm .mgstat');if(st){const pp=Math.round((m.poss==null?.5:m.poss)*100);st.innerHTML=`<span>Shots ${m.stats.sh}</span><div class="pbar"><i style="width:${pp}%"></i></div><span>${m.stats.sho}</span><span class="mute" style="min-width:86px;text-align:right">Possession ${pp}%</span>`}
   const sp=$('#mg-sp');if(sp)sp.textContent=m.sp===1?'1x':m.sp===2?'2x':'4x';
 }
 function mgKO(){
   const m=MM;m.phase='live';m.g.inMatch=true;persist();whistle(.7);
-  $('#mgm').innerHTML=`<div class="mgbody live"><div class="mgscore"></div><div class="mgfeed"></div><div class="mgsh" id="mgsh"></div>
+  $('#mgm').innerHTML=`<div class="mgbody live"><div class="mgscore"></div><div class="mgstat"></div><div class="mgfeed"></div><div class="mgsh" id="mgsh"></div>
   <div class="mgbar"><button class="btn ghost sm" id="mg-sub"><span id="mg-subs">Subs 3</span></button><button class="btn ghost sm" id="mg-tac">${TACS[m.tac].n}</button><button class="btn ghost sm" id="mg-sp">1x</button><button class="btn ghost sm" id="mg-skip">Skip</button></div></div>`;
   mgDraw();clearTimeout(MT);MT=setTimeout(mgLoop,400);
 }
@@ -2720,15 +2746,26 @@ function mgWait(){
     whistle(.9);const lead=m.su-m.so;
     mgSheet(`<div class="mgsc"><b>Half-time team talk</b><div class="mute" style="font-size:13.5px;margin:4px 0 10px">${mgNowScore(m)}</div>
     <button class="opt wide" data-ta="praise">Praise them for the first half</button><button class="opt wide" data-ta="demand">Demand more in the second half</button><button class="opt wide" data-ta="calm">Stay calm and trust the plan</button><button class="btn ghost sm" id="mg-htsub" style="margin-top:8px">Make a substitution first</button></div>`);return}
+  if(w.k==='set'){const s=w.s;
+    mgSheet(`<div class="mgsc"><b>${s.title}</b><div class="mute" style="font-size:13.5px;margin:4px 0 10px">${s.txt}</div>${s.opts.map(o=>`<button class="opt wide" data-sp="${o.id}"><span>${o.l}</span><span class="mute" style="font-size:12px;font-weight:500">${o.d}</span></button>`).join('')}</div>`);return}
+  if(w.k==='pen'){const tk=mgTakers(m);
+    mgSheet(`<div class="mgsc"><b>Penalty! Pick your taker</b><div class="mute" style="font-size:13.5px;margin:4px 0 10px">Who steps up to the spot?</div>${tk.map(p=>`<button class="opt wide" data-pt="${p.id}"><span>${p.n} <span class="mute">(${p.p})</span></span><span class="mute" style="font-size:12px;font-weight:500">Confidence ${Math.round(mgPenP(p)*100)}%</span></button>`).join('')}</div>`);return}
+  if(w.k==='gamble'){
+    mgSheet(`<div class="mgsc"><b>${m.su-m.so===-1?'One goal down':'Two goals down'}, 15 minutes left</b><div class="mute" style="font-size:13.5px;margin:4px 0 10px">Throw caution to the wind?</div><button class="opt wide" data-gb="go"><span>All-out attack</span><span class="mute" style="font-size:12px;font-weight:500">Many more chances, but you will leave gaps</span></button><button class="opt wide" data-gb="hold"><span>Stick to the plan</span><span class="mute" style="font-size:12px;font-weight:500">Keep shape and hope for a chance</span></button></div>`);return}
   if(w.k==='ft'){mgFinish();return}
 }
 function mgSubUI(){
   const m=MM;if(!m)return;m.paused=true;clearTimeout(MT);
   if(m.subs<1){toast('No substitutions left');m.paused=false;mgLoop();return}
-  const on=m.xi.filter(p=>!p.out),off=m.bench.filter(p=>!p.used);
-  mgSheet(`<div class="mgsc"><b>Substitution (${m.subs} left)</b><div class="mute" style="font-size:12.5px;margin:4px 0 6px">Tap who comes off, then who comes on.</div>
-  <div class="mgcols"><div>${on.map(p=>`<button class="pl2 ${m.selOff===p.id?'sel':''}" data-so="${p.id}"><span class="pp">${p.p}</span>${p.n}<b>${Math.round(mgEff(p))}</b></button>`).join('')}</div>
-  <div>${off.length?off.map(p=>`<button class="pl2 ${m.selOn===p.id?'sel':''}" data-si="${p.id}"><span class="pp">${p.p}</span>${p.n}<b>${Math.round(mgEff(p))}</b></button>`).join(''):'<div class="mute" style="padding:8px">Bench is empty</div>'}</div></div>
+  const on=m.xi.filter(p=>!p.out),sp=m.xi.find(p=>p.id===m.selOff),sg=mgSuggest(m);
+  let off=m.bench.filter(p=>!p.used);if(sp)off=off.slice().sort((a,b)=>(b.p===sp.p)-(a.p===sp.p)||b.o-a.o);
+  const fb=p=>{const f=mgLF(p);return `<span class="pf"><i style="width:${f}%;background:${f>70?'var(--g)':f>45?'var(--y)':'var(--r)'}"></i></span>`};
+  const row=(p,k,sel,tag)=>`<button class="pl2 ${sel?'sel':''}" data-${k}="${p.id}"><span class="pp">${p.p}</span><span class="pn">${p.n}${tag?` <em>${tag}</em>`:''}</span>${fb(p)}<b>${Math.round(mgEff(p))}</b></button>`;
+  mgSheet(`<div class="mgsc"><b>Substitution (${m.subs} left)</b>
+  ${sg.length?`<div class="mgsug"><div class="mute" style="font-size:11.5px;font-weight:700;letter-spacing:.8px;margin-bottom:6px">SUGGESTED BY YOUR ASSISTANT</div>${sg.map(s=>`<button class="sgb" data-sg="${s.off.id}:${s.on.id}"><span><b>${s.off.n}</b> <span class="mute">${s.why}, ${s.f}%</span></span><span>to ${s.on.n} <span style="color:var(--g)">${s.gain>=1?'+'+Math.round(s.gain):'fresher legs'}</span>${s.same?'':' <em>out of position</em>'}</span></button>`).join('')}</div>`:''}
+  <div class="mute" style="font-size:12.5px;margin:8px 0 6px">${sp?'Now pick who comes on. Same position first.':'Or tap who comes off, then who comes on. Bars show fitness.'}</div>
+  <div class="mgcols"><div>${on.map(p=>row(p,'so',m.selOff===p.id,m.yel[p.id]?'Y':'')).join('')}</div>
+  <div>${off.length?off.map(p=>row(p,'si',m.selOn===p.id,sp&&p.p===sp.p?'fits':'')).join(''):'<div class="mute" style="padding:8px">Bench is empty</div>'}</div></div>
   <div class="grid2" style="margin-top:10px"><button class="btn ghost sm" data-sx="cancel">Cancel</button><button class="btn sm" data-sx="go">Confirm</button></div></div>`);
 }
 function mgTacUI(){
@@ -2776,12 +2813,13 @@ function mgFinish(){
   mgFix(g);
   achCheck();persist();
   const resTxt=isCup&&pts===1?(pw.w?'Won on penalties':'Lost on penalties'):pts===3?'Victory':pts===1?'Draw':'Defeat',scr=m.sc.filter(x=>x.u).map(x=>x.n+" "+x.t+"'").join(', ')||'None',
-    errs=m.evs.filter(e=>!e.wasRight).length;
+    errs=m.evs.filter(e=>!e.wasRight).length,rts=mgRatings(m),mo=rts[0];
   $('#mgm').innerHTML=`<div class="mgbody"><div class="mute" style="font-weight:700;letter-spacing:1px;font-size:12px;text-align:center">FULL TIME${isCup?' · '+CUP_NAME.toUpperCase():''}${m.derby?' · DERBY':''}</div>
   <div style="font-size:54px;font-weight:800;text-align:center;letter-spacing:-2px;margin:6px 0 4px">${m.su} - ${m.so}</div>
   <div class="mute" style="text-align:center">${tName(g.club)} v ${tName(m.opp)}</div>
   <div style="text-align:center;margin:12px 0"><span class="chip ${pts===3||cupWon?'y':''}">${resTxt}</span>${pw?` <span class="chip">Shoot-out ${pw.s}</span>`:''}</div>
   <div class="card"><div class="brk"><span>Your scorers</span><b style="text-align:right;max-width:60%">${scr}</b></div><div class="brk"><span>Referee</span><b>${m.ref.name}</b></div><div class="brk"><span>Referee errors</span><b>${errs} of ${m.evs.length}</b></div><div class="brk"><span>Board confidence</span><b>${bd>=0?'+':''}${bd}</b></div></div>
+  ${mo?`<div class="card" style="margin-top:12px"><div class="mute" style="font-size:11.5px;font-weight:700;letter-spacing:.8px;margin-bottom:6px">MAN OF THE MATCH</div><div class="brk" style="padding:4px 0"><b style="font-size:17px">${mo.p.n} <span class="mute" style="font-size:13px">${mo.p.p}</span></b><span class="chip y">${mo.r.toFixed(1)}</span></div><div class="mute" style="font-size:12.5px;margin-top:6px">${rts.slice(1,4).map(x=>x.p.n+' '+x.r.toFixed(1)).join(' · ')}</div></div>`:''}
   ${isCup?`<div class="card" style="margin-top:12px;border-color:${cupWon?'var(--g)':'var(--r)'}"><b style="color:${cupWon?'var(--g)':'var(--r)'}">${cupWon?(g.cup.done&&g.cup.champ===g.club?'You have won the '+CUP_NAME+'!':'Through to the next round'):'Knocked out of the cup'}</b></div>`:''}
   ${g.over?`<div class="card" style="border-color:var(--r);margin-top:12px"><b style="color:var(--r)">The board has lost patience</b><div class="mute" style="font-size:13px;margin-top:4px">You have been sacked.</div></div>`:''}
   <button class="btn" id="mg-done" style="margin-top:18px">Continue</button></div>`;
@@ -2952,19 +2990,22 @@ $('#mgm').addEventListener('click',e=>{
   if(t.closest('#mg-tac')){mgTacUI();return}
   if(b=t.closest('[data-tx]')){if(b.dataset.tx!=='cancel'){m.tac=b.dataset.tx;g.tac=m.tac;$('#mg-tac').textContent=TACS[m.tac].n;mgLog(m,m.t,'Tactical change: '+TACS[m.tac].n+'.','');mgDraw()}
     mgSheet('');m.paused=false;if(!m.wait)MT=setTimeout(mgLoop,300);else mgWait();return}
+  if(b=t.closest('[data-sg]')){const [o,n]=b.dataset.sg.split(':');mgDoSub(m,o,n);m.selOff=m.selOn=null;mgSheet('');m.paused=false;mgDraw();if(m.wait)mgWait();else MT=setTimeout(mgLoop,300);return}
+  if(b=t.closest('[data-sp]')){mgSheet('');mgSetPlay(m,b.dataset.sp);mgDraw();m.paused=false;MT=setTimeout(mgLoop,600);return}
+  if(b=t.closest('[data-pt]')){mgSheet('');mgTake(m,b.dataset.pt);mgDraw();m.paused=false;MT=setTimeout(mgLoop,600);return}
+  if(b=t.closest('[data-gb]')){mgSheet('');m.wait=null;m.gambled=1;if(b.dataset.gb==='go'){m.allout=true;m.tac='att';mgLog(m,m.t,'You throw everyone forward. All-out attack!','ht');mgFlash('ALL OUT ATTACK','Risk it all','y')}else mgLog(m,m.t,'You hold your nerve and stick to the plan.','');mgDraw();m.paused=false;MT=setTimeout(mgLoop,500);return}
   if(b=t.closest('[data-so]')){m.selOff=b.dataset.so;mgSubUI();return}
   if(b=t.closest('[data-si]')){m.selOn=b.dataset.si;mgSubUI();return}
   if(b=t.closest('[data-sx]')){
     if(b.dataset.sx==='go'&&m.selOff&&m.selOn){
-      const i=m.xi.findIndex(p=>p.id===m.selOff),n=m.bench.find(p=>p.id===m.selOn);
-      if(i>=0&&n){const o=m.xi[i];m.xi[i]=n;n.used=1;m.subs--;mgLog(m,m.t,'Substitution: '+n.n+' replaces '+o.n+'.','');mgDraw()}
+      if(mgDoSub(m,m.selOff,m.selOn))mgDraw();
       m.selOff=m.selOn=null;mgSheet('');m.paused=false;if(m.wait)mgWait();else MT=setTimeout(mgLoop,300);return}
     if(b.dataset.sx==='go'){toast('Pick one player off and one on');return}
     m.selOff=m.selOn=null;mgSheet('');m.paused=false;if(m.wait)mgWait();else MT=setTimeout(mgLoop,300);return}
   if(t.closest('#mg-sp')){m.sp=m.sp===1?2:m.sp===2?3:1;mgDraw();return}
   if(t.closest('#mg-skip')){
     clearTimeout(MT);mgSheet('');m.paused=false;
-    let n=0;while(!m.done&&n++<400){if(m.wait){if(m.wait.k==='inc'){mgResolve(m.wait.I,false)}else if(m.wait.k==='ht'){m.wait=null}else break}mgStep()}
+    m.quiet=true;let n=0;while(!m.done&&n++<500){if(m.wait){if(!mgAutoWait(m))break}mgStep()}m.quiet=false;
     mgDraw();if(m.wait&&m.wait.k==='ft'){mgFinish()}else if(m.wait)mgWait();return}
 });
 /* an abandoned match (app closed mid-match) is simulated quietly when the app loads */
@@ -2972,7 +3013,7 @@ function mgRecover(){
   const m=mgSlots();m.slots.forEach((g,i)=>{
     if(!g||!g.inMatch)return;
     const old=m.slot;m.slot=i;
-    try{const sv=MM;MM=mgBuild(g);MM.phase='live';let n=0;while(!MM.done&&n++<500){if(MM.wait){if(MM.wait.k==='inc')mgResolve(MM.wait.I,false);else if(MM.wait.k==='ht')MM.wait=null;else break}mgStep()}
+    try{const sv=MM;MM=mgBuild(g);MM.phase='live';MM.quiet=true;let n=0;while(!MM.done&&n++<600){if(MM.wait){if(!mgAutoWait(MM))break}mgStep()}
       if(MM.wait&&MM.wait.k==='ft'){const q=$('#mgm');mgFinish();q.classList.remove('on');q.innerHTML='';setTimeout(()=>toast('Your last match was abandoned and simulated.'),1200)}else g.inMatch=false;
       MM=null}catch(e){g.inMatch=false;MM=null}
     m.slot=old;
@@ -3053,7 +3094,7 @@ const ACH=[
  ['m_overturn','Protest pays off','Get a decision overturned after you protest'],['m_derby','Derby day','Win a derby'],['m_derby3','Local hero','Win three derbies'],
  ['m_cupfin','Wembley way','Reach the cup final'],['m_cup','Cup winners','Win the Stoppage Cup'],['m_pens','Nerves of steel','Win a penalty shoot-out'],
  ['m_champ','Champions','Win the league as a manager'],['m_double','The double','Win the league and the cup in one season'],['m_sack','The sack','Get sacked by your board'],
- ['m_three','Long haul','Finish three seasons as a manager'],['s_promo','Moving up','Get promoted in Season career']
+ ['m_three','Long haul','Finish three seasons as a manager'],['m_super','Super sub','A substitute you brought on scores'],['s_promo','Moving up','Get promoted in Season career']
 ];
 function ach(id){
   SAVE.ach=SAVE.ach||{};if(SAVE.ach[id])return;
@@ -3077,6 +3118,91 @@ function achCheck(){
 function renderAch(){
   const A=SAVE.ach||{},n=ACH.filter(x=>A[x[0]]).length;
   return `<h2>Achievements · ${n} / ${ACH.length}</h2><div class="card" style="padding:4px 16px">${ACH.map(x=>`<div class="brk" style="${A[x[0]]?'':'opacity:.5'}"><span style="display:block"><b style="font-size:14.5px">${x[1]}</b><span class="mute" style="display:block;font-size:12.5px">${x[2]}</span></span><span class="chip ${A[x[0]]?'y':''}">${A[x[0]]?'Done':'Locked'}</span></div>`).join('')}</div>`;
+}
+/* ---------- LIVE MATCH EXTRAS: suggested subs, set pieces, penalties, flashes, ratings ---------- */
+const MG_COMPAT={GK:['GK'],DEF:['DEF','MID'],MID:['MID','DEF','FWD'],FWD:['FWD','MID']};
+const mgLF=p=>Math.round(p.lf!=null?p.lf:p.f);
+function mgSuggest(m){
+  if(!m||m.subs<1)return [];
+  const bench=m.bench.filter(b=>!b.used&&mgAvail(b)),out=[];
+  m.xi.filter(p=>!p.out&&p.p!=='GK').forEach(p=>{
+    const f=mgLF(p),yel=m.yel[p.id]||0;
+    if(f>=60&&!(yel&&f<78))return;
+    const opts=bench.filter(b=>MG_COMPAT[p.p].includes(b.p)).map(b=>({b,same:b.p===p.p,e:mgEff(b)*(b.p===p.p?1:.93)})).sort((a,b)=>b.e-a.e);
+    const best=opts[0];if(!best)return;
+    const gain=best.e-mgEff(p);if(f>=50&&gain<-.5)return;if(gain<-4)return;
+    out.push({off:p,on:best.b,gain:Math.round(gain*10)/10,f,same:best.same,why:f<45?'exhausted':f<60?'tiring':'on a yellow card'});
+  });
+  return out.sort((a,b)=>b.gain-a.gain).slice(0,3);
+}
+function mgDoSub(m,offId,onId){
+  const i=m.xi.findIndex(p=>p.id===offId),n=m.bench.find(p=>p.id===onId);
+  if(i<0||!n||m.subs<1)return false;
+  const o=m.xi[i];
+  if(n.p!==o.p){n.alt=n.p;n.p=o.p;n.o=Math.round(n.o*.93)}
+  m.xi[i]=n;n.used=1;n.on=m.t;m.subs--;
+  mgLog(m,m.t,'Substitution: '+n.n+' replaces '+o.n+'.','');return true;
+}
+/* ----- per-minute extras ----- */
+function mgFun(m){
+  m.xi.forEach(p=>{if(!p.out){const f=p.lf!=null?p.lf:p.f;p.lf=Math.max(8,f-(.38+(100-p.f)*.005)-(m.tac==='att'?.05:0))}});
+  const U=mgUserStr(m),want=clamp(.5+((U.att+U.def)/2-m.oStr)*.28+(m.uh?.02:0)+(m.tac==='att'?.03:m.tac==='def'?-.04:0)-(m.reds-m.oReds)*.04,.3,.7);
+  m.poss=(m.poss==null?.5:m.poss)+(want-(m.poss==null?.5:m.poss))*.08+rnd(-.012,.012);
+  if(m.t>=52&&m.t%6===0&&m.subs>0){const s=mgSuggest(m)[0];m.tipped=m.tipped||{};
+    if(s&&!m.tipped[s.off.id]){m.tipped[s.off.id]=1;mgLog(m,m.t,'Assistant: '+s.off.n+' is '+s.why+' ('+s.f+'%). Consider '+s.on.n+'.','tip')}}
+  if(m.sets&&m.sets.length&&m.sets[0].t<=m.t&&m.t<=87){const s=m.sets.shift();m.wait={k:'set',s:mgSetDef(m,s.k)};return}
+  if(m.t===74&&!m.gambled&&m.su-m.so<0&&m.su-m.so>=-2){m.wait={k:'gamble'}}
+}
+function mgSetTaker(m){const c=m.xi.filter(p=>!p.out&&p.p!=='GK').sort((a,b)=>mgEff(b)-mgEff(a));return c[0]||m.xi[0]}
+function mgSetDef(m,k){
+  const t=mgSetTaker(m).n;
+  if(k==='corner')return{k,title:'Corner to '+tName(m.g.club),txt:t+' jogs over to take it. How do you want to play it?',opts:[
+   {id:'near',l:'Near post flick-on',d:'Quick and direct',p:.13,r:.02},{id:'far',l:'Hit the far post',d:'Big men attack the ball',p:.17,r:.05},{id:'short',l:'Play it short',d:'Keep the ball, patient build-up',p:.09,r:0}]};
+  if(k==='fk')return{k,title:'Free kick in a dangerous spot',txt:t+' stands over the ball.',opts:[
+   {id:'shoot',l:'Shoot',d:'Go for glory',p:.10,r:.01},{id:'cross',l:'Float it in',d:'Aim for the box',p:.12,r:.03},{id:'quick',l:'Take it quickly',d:'Catch them out',p:.08,r:0}]};
+  return{k:'counter',title:'Counter-attack!',txt:'Your forwards are running at a stretched defence.',opts:[
+   {id:'long',l:'Play the killer pass',d:'High risk, high reward',p:.24,r:.1},{id:'drive',l:'Drive forward with the ball',d:'Balanced',p:.17,r:.04},{id:'build',l:'Slow it down',d:'Safe, lower reward',p:.1,r:0}]};
+}
+function mgSetPlay(m,id){
+  const w=m.wait;if(!w||w.k!=='set')return;
+  const o=w.s.opts.find(x=>x.id===id)||w.s.opts[0],U=mgUserStr(m),q=clamp(U.att/Math.max(.6,m.oStr),.8,1.3);
+  m.wait=null;m.stats.sh++;
+  if(Math.random()<o.p*q)mgGoal(m,1,w.s.k==='corner'?'from the corner':w.s.k==='fk'?'free kick':'on the break');
+  else if(Math.random()<o.r*1.5){mgLog(m,m.t,'It breaks down and '+tName(m.opp)+' are away on the counter!','ogoal');if(Math.random()<.55)mgGoal(m,0,'on the counter');else mgLog(m,m.t,'Your defenders scramble back just in time.','')}
+  else mgLog(m,m.t,pick(['The move comes to nothing.','The keeper gathers it comfortably.','Blocked on the line!','Just wide of the post.','Cleared away by the defence.']),'');
+}
+/* ----- penalty takers ----- */
+function mgTakers(m){return m.xi.filter(p=>!p.out&&p.p!=='GK').sort((a,b)=>mgEff(b)-mgEff(a)).slice(0,3)}
+const mgPenP=p=>clamp(.62+(p.o-62)*.008+(p.p==='FWD'?.03:0),.5,.92);
+function mgTake(m,id){
+  const p=m.xi.find(x=>x.id===id)||mgTakers(m)[0];m.wait=null;if(!p)return;
+  m.stats.sh++;
+  if(Math.random()<mgPenP(p))mgGoal(m,1,'penalty',p);else mgLog(m,m.t,p.n+' sees his penalty saved!','');
+}
+/* ----- auto answers for skipping and recovery ----- */
+function mgAutoWait(m){
+  const w=m.wait;if(!w)return true;
+  if(w.k==='inc'){mgResolve(w.I,false);return true}
+  if(w.k==='ht'){m.wait=null;return true}
+  if(w.k==='set'){mgSetPlay(m,w.s.opts[0].id);return true}
+  if(w.k==='pen'){mgTake(m,mgTakers(m)[0]&&mgTakers(m)[0].id);return true}
+  if(w.k==='gamble'){m.wait=null;m.gambled=1;return true}
+  return false;
+}
+/* ----- celebration flash ----- */
+function mgFlash(txt,sub,cls){
+  const m=MM;if(!m||m.quiet||m.phase!=='live')return;
+  const d=document.createElement('div');d.className='mgflash '+(cls||'');d.innerHTML='<b>'+txt+'</b>'+(sub?'<span>'+sub+'</span>':'');
+  $('#mgm').appendChild(d);setTimeout(()=>d.remove(),1700);
+}
+/* ----- player ratings ----- */
+function mgRatings(m){
+  const win=m.su>m.so,cs=m.so===0,list=m.xi.filter(p=>!p.out||m.goalsBy[p.id]).map(p=>{
+    let r=6+(m.goalsBy[p.id]||0)*1.15+(win?.35:m.su<m.so?-.3:0)+((p.p==='DEF'||p.p==='GK')&&cs?.6:0)+(p.on?-.15:0)+rnd(-.45,.55)+(p.o-65)*.01;
+    if(m.red.includes(p.id))r-=1.4;
+    return{p,r:Math.round(clamp(r,4,10)*10)/10};
+  }).sort((a,b)=>b.r-a.r);
+  return list;
 }
 /* ---------- MAIN MENU, NAVIGATION, QUALITY OF LIFE ---------- */
 const MODES=[
