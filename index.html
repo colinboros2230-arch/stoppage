@@ -371,12 +371,17 @@ button:not(:disabled):active{transform:scale(.965);transition-duration:.07s,.1s,
 .mgsug{background:rgba(255,212,59,.07);border:1px solid rgba(255,212,59,.25);border-radius:14px;padding:10px;margin:8px 0 2px}
 .sgb{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;font-size:13px;padding:9px 10px;border-radius:11px;background:var(--card2);margin-top:6px}
 .sgb em,.pl2 em{font-style:normal;font-size:10.5px;color:var(--y);font-weight:700}
-.mgflash{position:fixed;left:0;right:0;top:24%;text-align:center;pointer-events:none;z-index:70;display:flex;flex-direction:column;gap:6px;animation:mgfl 1.6s var(--e-dec) forwards}
-.mgflash b{font-size:46px;font-weight:900;letter-spacing:-1.5px;color:var(--g);text-shadow:0 4px 30px rgba(61,220,132,.55)}
-.mgflash.r b{font-size:26px;color:var(--r);text-shadow:0 4px 24px rgba(255,75,65,.5)}
-.mgflash.y b{font-size:30px;color:var(--y);text-shadow:0 4px 24px rgba(255,212,59,.5)}
-.mgflash span{font-size:16px;font-weight:700;color:var(--ink)}
-@keyframes mgfl{0%{opacity:0;transform:scale(.7)}16%{opacity:1;transform:scale(1.08)}28%{transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.mgmodal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:24px;animation:mFade .25s var(--e-std) both;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.mgmodal.out{opacity:0;transition:opacity .18s var(--e-acc)}
+.mgbox{width:100%;max-width:340px;background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:28px 20px 20px;text-align:center;display:flex;flex-direction:column;gap:8px;box-shadow:0 24px 70px rgba(0,0,0,.6);animation:mgpop .42s var(--e-dec) both}
+.mgbox b{font-size:40px;font-weight:900;letter-spacing:-1.2px;color:var(--g)}
+.mgbox.r{border-color:rgba(255,75,65,.45)}.mgbox.r b{font-size:26px;color:var(--r)}
+.mgbox.y{border-color:rgba(255,212,59,.45)}.mgbox.y b{font-size:28px;color:var(--y)}
+.mgbox.g{border-color:rgba(61,220,132,.45)}
+.mgbox span{font-size:17px;font-weight:700}
+.mgbox em{font-style:normal;font-size:14px;color:var(--mute);margin-top:4px}
+.mgbox small{font-size:12px;color:var(--dim);margin-top:14px;letter-spacing:.4px}
+@keyframes mgpop{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
 .mgsc .opt.wide{width:100%;flex-direction:row;justify-content:space-between;align-items:center;gap:12px;margin-top:8px;padding:12px 14px;text-align:left;min-height:56px}
 .mgsc .opt.wide>span:first-child{font-weight:700}
 .mgsc .opt.wide>span+span{text-align:right;max-width:46%}
@@ -2729,9 +2734,11 @@ function mgKO(){
 }
 function mgLoop(){
   clearTimeout(MT);const m=MM;if(!m||m.phase!=='live')return;
+  if(m.modal)return;
   if(m.wait){mgWait();return}
   if(m.paused)return;
   mgStep();mgDraw();
+  if(m.modal)return;
   if(m.wait){mgWait();return}
   MT=setTimeout(mgLoop,m.sp===1?230:m.sp===2?110:45);
 }
@@ -3192,8 +3199,20 @@ function mgAutoWait(m){
 /* ----- celebration flash ----- */
 function mgFlash(txt,sub,cls){
   const m=MM;if(!m||m.quiet||m.phase!=='live')return;
-  const d=document.createElement('div');d.className='mgflash '+(cls||'');d.innerHTML='<b>'+txt+'</b>'+(sub?'<span>'+sub+'</span>':'');
-  $('#mgm').appendChild(d);setTimeout(()=>d.remove(),1700);
+  m.fq=m.fq||[];m.fq.push({txt,sub,cls});m.modal=true;clearTimeout(MT);
+  if(!document.querySelector('.mgmodal'))mgModalShow();
+}
+function mgModalShow(){
+  const m=MM,f=m&&m.fq&&m.fq.shift();if(!f){if(m)m.modal=false;return}
+  const d=document.createElement('div');d.className='mgmodal';
+  d.innerHTML=`<div class="mgbox ${f.cls||''}"><b>${f.txt}</b>${f.sub?'<span>'+f.sub+'</span>':''}<em>${tName(m.g.club)} ${m.su} - ${m.so} ${tName(m.opp)}</em><small>Tap to continue</small></div>`;
+  d.addEventListener('click',()=>{
+    d.classList.add('out');setTimeout(()=>{d.remove();
+      if(MM!==m||m.phase!=='live')return;
+      if(m.fq&&m.fq.length){mgModalShow();return}
+      m.modal=false;if(m.wait)mgWait();else mgLoop()},180)
+  },{once:true});
+  $('#mgm').appendChild(d);
 }
 /* ----- player ratings ----- */
 function mgRatings(m){
