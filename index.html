@@ -315,6 +315,52 @@ body.big .msg{font-size:17px}body.big .vev,body.big .saw,body.big p,body.big .vh
 .vbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;flex:none}
 .vbar .btn{min-height:46px;font-size:14.5px;padding:0 6px}
 .vbar.three{grid-template-columns:auto 1fr 1fr}
+/* ---------- MOTION SYSTEM: one set of curves and durations ---------- */
+:root{--e-std:cubic-bezier(.2,0,0,1);--e-dec:cubic-bezier(.05,.7,.1,1);--e-acc:cubic-bezier(.3,0,.8,.15);--e-spring:cubic-bezier(.34,1.32,.5,1);--d1:120ms;--d2:220ms;--d3:380ms}
+@keyframes mIn{from{opacity:0;transform:translateY(12px) scale(.992)}to{opacity:1;transform:none}}
+@keyframes mFade{from{opacity:0}to{opacity:1}}
+@keyframes mOut{to{opacity:0;transform:scale(.99)}}
+@keyframes mRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes mSheet{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:none}}
+/* screens and overlays: enter with fade + rise, leave with a quick fade */
+.screen.on,.over.on,#match.on,#mgm.on{animation:mIn .38s var(--e-dec) backwards}
+.screen.on{animation-delay:70ms}
+.screen.leaving{animation-duration:.11s!important}
+#menu.on{animation:mFade .3s var(--e-std) backwards}
+#ov-press.on{animation:mIn .38s var(--e-dec) backwards}
+.screen.leaving,#menu.leaving,#ov-press.leaving{display:block}
+#match.leaving,#mgm.leaving,.over.leaving{display:flex}
+.leaving{animation:mOut .18s var(--e-acc) forwards!important;pointer-events:none!important}
+.mgsh.on{animation:mSheet .38s var(--e-dec) backwards}
+/* staggered entrance for the contents of a screen that has just opened */
+.enter>*{animation:mRise .46s var(--e-dec) backwards}
+.enter>*:nth-child(1){animation-delay:0ms}.enter>*:nth-child(2){animation-delay:40ms}.enter>*:nth-child(3){animation-delay:80ms}
+.enter>*:nth-child(4){animation-delay:120ms}.enter>*:nth-child(5){animation-delay:150ms}.enter>*:nth-child(6){animation-delay:180ms}
+.enter>*:nth-child(7){animation-delay:205ms}.enter>*:nth-child(n+8){animation-delay:230ms}
+.enter.soft>*{animation:mFade .26s var(--e-std) backwards;animation-delay:0ms!important}
+#menu .mn-grid.enter-g>*,#menu.enter .mn-grid>*{animation:mRise .5s var(--e-dec) backwards}
+#menu.enter .mn-grid>*:nth-child(1){animation-delay:60ms}#menu.enter .mn-grid>*:nth-child(2){animation-delay:100ms}#menu.enter .mn-grid>*:nth-child(3){animation-delay:140ms}
+#menu.enter .mn-grid>*:nth-child(4){animation-delay:180ms}#menu.enter .mn-grid>*:nth-child(5){animation-delay:220ms}#menu.enter .mn-grid>*:nth-child(6){animation-delay:260ms}
+#menu.enter>.mn-in>*:not(.mn-grid){animation:mRise .5s var(--e-dec) backwards}
+/* touch feedback */
+button{transition:transform .3s var(--e-spring),filter .15s,background-color .2s var(--e-std),color .2s var(--e-std),border-color .2s var(--e-std),opacity .2s}
+button:not(:disabled):active{transform:scale(.965);transition-duration:.07s,.1s,.1s,.1s,.1s,.1s}
+.chip:not(:disabled):active{transform:scale(.93)}
+.mn-card:active,.mn-cont:active,.clubpick:active{transform:scale(.975)}
+#tabs button:active{transform:scale(.9)}
+/* tab bar: sliding indicator and lifted icon */
+#tabind{position:absolute;top:0;left:0;width:30px;height:3px;border-radius:0 0 4px 4px;background:var(--y);box-shadow:0 0 14px rgba(255,212,59,.55);transition:transform .42s var(--e-dec);pointer-events:none;will-change:transform}
+#tabs button svg{transition:transform .38s var(--e-spring)}
+#tabs button.on svg{transform:translateY(-2px) scale(1.1)}
+#tabs button{transition:color .25s var(--e-std),transform .12s var(--e-std)}
+/* sheets, switches, bars, toast */
+.sheet{transition:transform .26s var(--e-acc),opacity .2s}
+.sheet.on{transition:transform .46s var(--e-dec),opacity .3s}
+.sw{transition:background .28s var(--e-std)}
+.sw::after{transition:transform .34s var(--e-spring)}
+.bar>i{transition:width .8s var(--e-dec)}
+#toast{transition:opacity .25s var(--e-std),transform .45s var(--e-dec)}
+#splash{transition:opacity .45s var(--e-std),visibility .45s}
 </style>
 </head>
 <body>
@@ -2508,12 +2554,12 @@ function mgStr(pl,tac,reds,tm){
 }
 const mgXI=g=>g.xi.map(id=>g.squad.find(p=>p.id===id)).filter(Boolean);
 function mgNewCareer(code){
-  const others=TEAMS.map(t=>t[1]).filter(c=>c!==code).sort(()=>Math.random()-.5).slice(0,MG_N-1);
+  const rv=RIV[code],others=(rv?[rv]:[]).concat(TEAMS.map(t=>t[1]).filter(c=>c!==code&&c!==rv).sort(()=>Math.random()-.5)).slice(0,MG_N-1);
   const teams=[code,...others].sort(()=>Math.random()-.5),table={};
   teams.forEach(c=>table[c]={p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0});
   const one=ssSched(teams),sched=one.concat(one.map(r=>r.map(([h,a])=>[a,h])));
-  const g={yr:MG_Y0,club:code,teams,table,sched,rd:0,tab:'hub',squad:mgSquad(code,MG_Y0),form:'4-3-3',tac:'bal',xi:[],board:60,fans:60,cash:Math.round(25+ssStr(code,MG_Y0)*20),res:[],hist:[],form5:[],obj:null,over:false,inMatch:false,mkt:[]};
-  g.obj=mgObj(code,teams,MG_Y0);mgAuto(g);mgMarket(g);return g;
+  const g={yr:MG_Y0,club:code,teams,table,sched,rd:0,tab:'hub',squad:mgSquad(code,MG_Y0),form:'4-3-3',tac:'bal',xi:[],board:60,fans:60,cash:Math.round(25+ssStr(code,MG_Y0)*20),res:[],hist:[],form5:[],obj:null,over:false,inMatch:false,mkt:[],trophies:[],derbyW:0};
+  g.cup=mgCupNew(g);g.obj=mgObj(code,teams,MG_Y0);mgAuto(g);mgMarket(g);return g;
 }
 const mgFix1=g=>g.sched[g.rd].find(([h,a])=>h===g.club||a===g.club);
 
@@ -2521,20 +2567,20 @@ const mgFix1=g=>g.sched[g.rd].find(([h,a])=>h===g.club||a===g.club);
 const MISS=['{n} fires over the bar.','{n} drags a shot wide.','A good save denies {n}.','{n} hits the post!','{n} is crowded out at the last moment.','{n} sees a header cleared off the line.'];
 function mgLog(m,t,txt,cls){m.log.unshift({t:mgMin(t),txt,cls:cls||''})}
 function mgBuild(g){
-  const fx=mgFix1(g),uh=fx[0]===g.club,opp=uh?fx[1]:fx[0];
+  mgCupSync(g);const ct=mgCupTie(g),fx=ct?[ct.h,ct.a]:mgFix1(g),uh=fx[0]===g.club,opp=uh?fx[1]:fx[0],derby=isDerby(g.club,opp);
   if(mgFix(g))g.fixNote=true;
   const ref=pick(REFS),acc=clamp(ref.acc+.12,.62,.9);
   const used=new Set(),on=[];for(let i=0;i<11;i++){on.push(mgPlayer(i===0?'GK':i<5?'DEF':i<8?'MID':'FWD',60,0,used).n)}
   const kinds=['pen_against','pen_denied','red_against','goal_disallowed','red_denied','opp_goal_allowed'];
-  const n=3+Math.floor(Math.random()*3),incs=[],ts=new Set();
+  const n=3+Math.floor(Math.random()*3)+(derby?1:0),incs=[],ts=new Set();
   for(let i=0;i<n;i++){let t;do{t=Math.floor(rnd(8,88))}while(ts.has(t)||[...ts].some(x=>Math.abs(x-t)<6));ts.add(t);
     const kind=Math.random()<.5?pick(kinds):pick(['pen_for','goal_for','red_for']),should=Math.random()<acc?true:false;
     incs.push({t,kind,ok:should,hint:Math.random()<.75?should:!should});}
   incs.sort((a,b)=>a.t-b.t);
-  return{g,uh,opp,ref,acc,oStr:ssStr(opp,g.yr),oNames:on,t:0,add:1+Math.floor(rnd(0,4))+Math.floor(n/2),su:0,so:0,xi:mgXI(g).map(p=>({...p})),bench:g.squad.filter(p=>mgAvail(p)&&!g.xi.includes(p.id)).map(p=>({...p})),subs:3,tac:g.tac,reds:0,oReds:0,tm:1,tmO:1,log:[],incs,wait:null,sp:1,ht:0,done:false,sc:[],yel:{},myY:0,oy:0,phase:'pre',stats:{su:0,so:0,sh:0,sho:0},goalsBy:{},red:[],inj:[],cards:[],evs:[]};
+  return{g,uh,opp,derby,cup:ct?g.cup.r:-1,ref,acc,oStr:ssStr(opp,g.yr),oNames:on,t:0,add:1+Math.floor(rnd(0,4))+Math.floor(n/2),su:0,so:0,xi:mgXI(g).map(p=>({...p})),bench:g.squad.filter(p=>mgAvail(p)&&!g.xi.includes(p.id)).map(p=>({...p})),subs:3,tac:g.tac,reds:0,oReds:0,tm:1,tmO:1,log:[],incs,wait:null,sp:1,ht:0,done:false,sc:[],yel:{},myY:0,oy:0,phase:'pre',stats:{su:0,so:0,sh:0,sho:0},goalsBy:{},red:[],inj:[],cards:[],evs:[]};
 }
 function mgUserStr(m){return mgStr(m.xi.filter(p=>!p.out),m.tac,m.reds,m.tm*(m.myY>=2?.97:1))}
-function mgScorer(xi){const w=xi.filter(p=>!p.out).map(p=>({p,w:p.p==='FWD'?6:p.p==='MID'?2:p.p==='DEF'?.6:0})),tot=w.reduce((a,x)=>a+x.w,0);let r=Math.random()*tot;for(const x of w){r-=x.w;if(r<=0)return x.p}return w[0].p}
+function mgScorer(xi){const w=xi.filter(p=>!p.out).map(p=>({p,w:p.p==='FWD'?6:p.p==='MID'?2:p.p==='DEF'?.6:0})),tot=w.reduce((a,x)=>a+x.w,0);let r=Math.random()*tot;for(const x of w){r-=x.w;if(r<=0)return x.p}return w.length?w[0].p:xi[0]||{n:'A player',p:'FWD'}}
 function mgGoal(m,user,note){
   const t=m.t;
   if(user){m.su++;const p=mgScorer(m.xi);m.goalsBy[p.id]=(m.goalsBy[p.id]||0)+1;m.sc.push({t,n:p.n,u:1});mgLog(m,t,'GOAL! '+p.n+' scores for '+tName(m.g.club)+(note?' ('+note+')':'')+'.','goal');setTimeout(()=>{applause(5)},50)}
@@ -2560,8 +2606,8 @@ function mgStep(){
   else if(Math.random()<.04){const p=mgScorer(m.xi);m.stats.sh++;mgLog(m,m.t,pick(MISS).replace('{n}',p.n),'')}
   if(Math.random()<lamO/span)mgGoal(m,0);
   else if(Math.random()<.04){m.stats.sho++;mgLog(m,m.t,pick(MISS).replace('{n}',pick(m.oNames)),'')}
-  if(Math.random()<.011)mgYellow(m,1);
-  if(Math.random()<.011)mgYellow(m,0);
+  const yp=m.derby?.02:.011;if(Math.random()<yp)mgYellow(m,1);
+  if(Math.random()<yp)mgYellow(m,0);
   if(Math.random()<.0007){const c=m.xi.filter(p=>!p.out);const p=pick(c);if(p)mgInjure(m,p)}
 }
 function mgInjure(m,p){
@@ -2603,7 +2649,7 @@ function mgResolve(I,protest){
     const risk=wrongRef?.12:.38;
     if(Math.random()<risk){m.myY++;if(m.myY>=2){mgLog(m,m.t,'You are sent to the stands for dissent. Your players look rattled.','red');m.cards.push({n:'Manager',k:'R'})}else{mgLog(m,m.t,'The fourth official books you for dissent.','yel');m.cards.push({n:'Manager',k:'Y'})}}
   }
-  if(reviewed&&fin!==initial)mgLog(m,m.t,'VAR check. The decision is overturned.','ok');
+  if(reviewed&&fin!==initial){mgLog(m,m.t,'VAR check. The decision is overturned.','ok');if(protest)ach('m_overturn')}
   else if(reviewed)mgLog(m,m.t,'VAR check. The decision stands.','');
   else if(protest)mgLog(m,m.t,'The referee waves away your protests.','');
   const pen=Math.random()<.76;
@@ -2632,8 +2678,9 @@ function mgStrBars(m){
 }
 function mgPre(){
   const m=MM,g=m.g,fx=m.uh,my=tByCode(g.club),op=tByCode(m.opp),rl=m.acc>=.84?'Reliable':m.acc>=.76?'Decent':'Error-prone';
-  $('#mgm').innerHTML=`<div class="mgbody"><div class="mute" style="font-weight:700;letter-spacing:1px;font-size:12px">MATCHDAY ${g.rd+1} · ${fx?'HOME':'AWAY'}</div>
+  $('#mgm').innerHTML=`<div class="mgbody"><div class="mute" style="font-weight:700;letter-spacing:1px;font-size:12px">${m.cup>=0?CUP_NAME.toUpperCase()+' · '+CUP_N[m.cup].toUpperCase():'MATCHDAY '+(g.rd+1)}${m.derby?' · DERBY':''} · ${fx?'HOME':'AWAY'}</div>
   <div class="fx" style="margin:12px 0 4px"><div>${badge({code:my[1],col:my[2],col2:my[3],pat:my[4]})}<div class="tn">${my[0]}</div></div><div class="vs">v</div><div>${badge({code:op[1],col:op[2],col2:op[3],pat:op[4]})}<div class="tn">${op[0]}</div></div></div>
+  ${m.derby?`<div class="card" style="margin-top:14px;border-color:var(--r)"><b style="color:var(--r)">Derby day</b><div class="mute" style="font-size:13.5px;margin-top:4px">${mgDerbyNote(g.club,m.opp)}</div></div>`:''}${m.cup>=0?`<div class="mute" style="font-size:13px;margin-top:10px;text-align:center">Knockout tie. If it is level after 90 minutes it goes to penalties.</div>`:''}
   <div class="card" style="margin-top:14px"><div class="lvl"><b>Referee</b><span class="chip">${rl}</span></div><div class="mute" style="font-size:14px;margin-top:6px">${m.ref.name} · ${m.ref.tag}. ${m.ref.bio}</div></div>
   <div class="card" style="margin-top:12px"><b>Team strength</b>${mgStrBars(m)}<div class="row" style="gap:8px;margin-top:6px">${Object.keys(TACS).map(k=>`<button class="chip ${g.tac===k?'y':''}" data-tac="${k}">${TACS[k].n}</button>`).join('')}</div><div class="mute" style="font-size:12.5px;margin-top:8px">Formation ${g.form}. ${g.fixNote?'Unavailable players were replaced in your lineup.':''}</div></div>
   <div class="grid2" style="margin-top:16px"><button class="btn ghost" id="mg-edit">Edit lineup</button><button class="btn" id="mg-ko">Kick off</button></div>
@@ -2692,10 +2739,10 @@ function mgClose(){mgSheet('');if(MM){MM.paused=false;MM.selOff=MM.selOn=null;mg
 function mgFinish(){
   const m=MM,g=m.g;if(m.phase==='done')return;clearTimeout(MT);m.phase='done';whistle(1.1,true);
   if(m.su>m.so)setTimeout(()=>applause(9),300);else if(m.su<m.so)setTimeout(boo,300);
-  const [h,a]=mgFix1(g),gh=m.uh?m.su:m.so,ga=m.uh?m.so:m.su,pts=m.su>m.so?3:m.su===m.so?1:0;
+  const isCup=m.cup>=0,[h,a]=isCup?[m.uh?g.club:m.opp,m.uh?m.opp:g.club]:mgFix1(g),gh=m.uh?m.su:m.so,ga=m.uh?m.so:m.su,pts=m.su>m.so?3:m.su===m.so?1:0;
   // table + AI results
-  ssApply(g,h,a,gh,ga);
-  g.sched[g.rd].forEach(([x,y])=>{if(x===g.club||y===g.club)return;const sx=ssStr(x,g.yr)*1.06,sy=ssStr(y,g.yr);ssApply(g,x,y,ssGoals(sx,sy),ssGoals(sy,sx*.95))});
+  if(!isCup){ssApply(g,h,a,gh,ga);
+  g.sched[g.rd].forEach(([x,y])=>{if(x===g.club||y===g.club)return;const sx=ssStr(x,g.yr)*1.06,sy=ssStr(y,g.yr);ssApply(g,x,y,ssGoals(sx,sy),ssGoals(sy,sx*.95))})}
   // players
   const xiIds=new Set(m.g.xi);
   g.squad.forEach(p=>{
@@ -2712,21 +2759,30 @@ function mgFinish(){
   // board / fans / cash
   const own=ssStr(g.club,g.yr),opp=m.oStr,fav=own>opp?1:-1;
   let bd=pts===3?(fav>0?3:5):pts===1?(fav>0?-2:1):(fav>0?-7:-4);
+  let pw=null;if(isCup&&pts===1){const w=Math.random()<clamp(.5+(own-opp)*.25,.3,.7),a1=4+Math.floor(Math.random()*2),b1=a1-1-(Math.random()<.3?1:0);pw={w,s:w?a1+'-'+b1:b1+'-'+a1};if(w)ach('m_pens')}
+  const cupWon=isCup?(pts===3||(pw&&pw.w)):false;
+  if(isCup)bd=cupWon?3:-2;
   if(m.myY>=2)bd-=2;
-  g.board=clamp(g.board+bd,0,100);g.fans=clamp(g.fans+(pts===3?3:pts===1?0:-3),0,100);g.cash=Math.round((g.cash+(pts===3?1.6:pts===1?.7:.2))*10)/10;
-  g.res.push({rd:g.rd+1,opp:m.opp,uh:m.uh,gf:m.su,ga:m.so,pts});g.form5.push(pts===3?'W':pts===1?'D':'L');if(g.form5.length>5)g.form5.shift();
-  g.rd++;g.inMatch=false;g.lastSc=m.sc.slice();
+  let fn=pts===3?3:pts===1?0:-3;
+  if(m.derby){bd=Math.round(bd*1.6);fn=pts===3?7:pts===1?0:-7}
+  g.board=clamp(g.board+bd,0,100);g.fans=clamp(g.fans+fn,0,100);g.cash=Math.round((g.cash+(isCup?0:pts===3?1.6:pts===1?.7:.2))*10)/10;
+  if(m.derby){g.derbyW=(g.derbyW||0)+(pts===3?1:0)}
+  if(pts===3){ach('m_win');if(m.su-m.so>=4)ach('m_big');if(m.derby)ach('m_derby')}
+  if(!isCup){g.res.push({rd:g.rd+1,opp:m.opp,uh:m.uh,gf:m.su,ga:m.so,pts,derby:!!m.derby});g.form5.push(pts===3?'W':pts===1?'D':'L');if(g.form5.length>5)g.form5.shift();g.rd++}
+  if(isCup)mgCupResult(g,m,cupWon);
+  g.inMatch=false;g.lastSc=m.sc.slice();
   if(g.board<=0)g.over=true;
   g.xi=g.xi.filter(id=>{const p=g.squad.find(x=>x.id===id);return p&&mgAvail(p)});
   mgFix(g);
-  persist();
-  const resTxt=pts===3?'Victory':pts===1?'Draw':'Defeat',scr=m.sc.filter(x=>x.u).map(x=>x.n+" "+x.t+"'").join(', ')||'None',
+  achCheck();persist();
+  const resTxt=isCup&&pts===1?(pw.w?'Won on penalties':'Lost on penalties'):pts===3?'Victory':pts===1?'Draw':'Defeat',scr=m.sc.filter(x=>x.u).map(x=>x.n+" "+x.t+"'").join(', ')||'None',
     errs=m.evs.filter(e=>!e.wasRight).length;
-  $('#mgm').innerHTML=`<div class="mgbody"><div class="mute" style="font-weight:700;letter-spacing:1px;font-size:12px;text-align:center">FULL TIME</div>
+  $('#mgm').innerHTML=`<div class="mgbody"><div class="mute" style="font-weight:700;letter-spacing:1px;font-size:12px;text-align:center">FULL TIME${isCup?' · '+CUP_NAME.toUpperCase():''}${m.derby?' · DERBY':''}</div>
   <div style="font-size:54px;font-weight:800;text-align:center;letter-spacing:-2px;margin:6px 0 4px">${m.su} - ${m.so}</div>
   <div class="mute" style="text-align:center">${tName(g.club)} v ${tName(m.opp)}</div>
-  <div style="text-align:center;margin:12px 0"><span class="chip ${pts===3?'y':''}">${resTxt}</span></div>
+  <div style="text-align:center;margin:12px 0"><span class="chip ${pts===3||cupWon?'y':''}">${resTxt}</span>${pw?` <span class="chip">Shoot-out ${pw.s}</span>`:''}</div>
   <div class="card"><div class="brk"><span>Your scorers</span><b style="text-align:right;max-width:60%">${scr}</b></div><div class="brk"><span>Referee</span><b>${m.ref.name}</b></div><div class="brk"><span>Referee errors</span><b>${errs} of ${m.evs.length}</b></div><div class="brk"><span>Board confidence</span><b>${bd>=0?'+':''}${bd}</b></div></div>
+  ${isCup?`<div class="card" style="margin-top:12px;border-color:${cupWon?'var(--g)':'var(--r)'}"><b style="color:${cupWon?'var(--g)':'var(--r)'}">${cupWon?(g.cup.done&&g.cup.champ===g.club?'You have won the '+CUP_NAME+'!':'Through to the next round'):'Knocked out of the cup'}</b></div>`:''}
   ${g.over?`<div class="card" style="border-color:var(--r);margin-top:12px"><b style="color:var(--r)">The board has lost patience</b><div class="mute" style="font-size:13px;margin-top:4px">You have been sacked.</div></div>`:''}
   <button class="btn" id="mg-done" style="margin-top:18px">Continue</button></div>`;
 }
@@ -2735,15 +2791,18 @@ function mgPos(g){return ssSorted(g).indexOf(g.club)+1}
 function mgEndSeason(g){
   const pos=mgPos(g),met=pos<=g.obj.pos,bd=met?(pos===1?25:15):-18;
   g.board=clamp(g.board+bd,0,100);g.fans=clamp(g.fans+(met?10:-8),0,100);g.cash=Math.round((g.cash+(met?12:5))*10)/10;
-  g.hist.push({yr:g.yr,pos,obj:g.obj.t,met,pts:g.table[g.club].pts});
+  mgCupSync(g);const cupL=mgCupLine(g);if(pos===1){g.trophies=g.trophies||[];g.trophies.push({yr:g.yr,t:'League title'});ach('m_champ');if(g.cup&&g.cup.champ===g.club)ach('m_double')}
+  g.hist.push({yr:g.yr,pos,obj:g.obj.t,met,pts:g.table[g.club].pts,cup:cupL});
   if(g.board<=0){g.over=true;return{pos,met,bd,sacked:true}}
-  g.yr++;g.rd=0;g.res=[];g.form5=[];
+  g.yr++;g.rd=0;g.res=[];g.form5=[];g.cup=mgCupNew(g);
   const one=ssSched(g.teams);g.sched=one.concat(one.map(r=>r.map(([h,a])=>[a,h])));
   g.teams.forEach(c=>g.table[c]={p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0});
   g.squad.forEach(p=>{p.age++;const d=p.age<24?rnd(0,4):p.age<30?rnd(-1,1.5):rnd(-3.5,.5);p.o=clamp(Math.round(p.o+d),40,92);p.f=100;p.m=70;p.inj=0;p.sus=0;p.g=0;p.ap=0});
   g.squad=g.squad.filter(p=>p.age<37);
+  {const need={GK:2,DEF:6,MID:6,FWD:4},used=new Set(g.squad.map(p=>p.n)),base=58+(ssStr(g.club,g.yr)-.75)/.6*18;
+   POSL.forEach(pos=>{let have=g.squad.filter(p=>p.p===pos).length;while(have<need[pos]){const y=mgPlayer(pos,base-6,0,used);y.age=Math.round(rnd(17,20));y.o=clamp(y.o,44,70);g.squad.push(y);have++;g.youth=(g.youth||0)+1}})}
   g.obj=mgObj(g.club,g.teams,g.yr);mgMarket(g);mgAuto(g);
-  return{pos,met,bd,sacked:false};
+  achCheck();return{pos,met,bd,sacked:false};
 }
 /* ---------- MANAGER SCREENS ---------- */
 function mgBadge(c,s){const t=tByCode(c);return badge({code:t[1],col:t[2],col2:t[3],pat:t[4]},s)}
@@ -2772,26 +2831,28 @@ function renderMgr(){
   const m=mgSlots();
   if(MGNEW>=0){renderMgPick(el);return}
   const g=MG();if(!g){renderMgSlots(el);return}
+  mgCupSync(g);const ct=mgCupTie(g);
   const t=tByCode(g.club),pos=mgPos(g),done=g.rd>=MG_RD,tab=g.tab||'hub';
   const head=`<div class="row" style="justify-content:space-between"><div class="row" style="gap:10px">${mgBadge(g.club,1)}<div><div style="font-weight:800;font-size:19px;letter-spacing:-.3px">${t[0]}</div><div class="mute" style="font-size:12.5px">${ssLabel(g.yr)} · ${g.rd?pos+ordS(pos):'Pre-season'} · ${mgFmt(g.cash)}</div></div></div><button class="chip" id="mg-slots">‹ Slot ${m.slot+1}</button></div>
   <div class="seg" style="margin-top:14px">${[['hub','Hub'],['squad','Squad'],['table','Table'],['mkt','Market'],['club','Club']].map(x=>`<button data-mt="${x[0]}" class="${tab===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>`;
   let body='';
   if(tab==='hub'){
-    const nx=!done&&!g.over?mgFix1(g):null,uh=nx&&nx[0]===g.club,opp=nx?(uh?nx[1]:nx[0]):null;
+    const nx=(!done||ct)&&!g.over?(ct?[ct.h,ct.a]:mgFix1(g)):null,uh=nx&&nx[0]===g.club,opp=nx?(uh?nx[1]:nx[0]):null,der=opp&&isDerby(g.club,opp);
     const dot=c=>`<i class="fd ${c}">${c}</i>`;
     body=`<div class="card" style="margin-top:14px"><div class="mute" style="font-size:12px;font-weight:700;letter-spacing:1px">BOARD OBJECTIVE</div><div style="font-size:17px;font-weight:700;margin:4px 0 12px">${g.obj.t}</div>
     <div class="brk" style="padding:6px 0"><span class="mute">Board confidence</span><b>${g.board}</b></div><div class="bar" style="height:6px"><i style="width:${g.board}%"></i></div>
     <div class="brk" style="padding:10px 0 6px"><span class="mute">Fan mood</span><b>${g.fans}</b></div><div class="bar" style="height:6px"><i style="width:${g.fans}%"></i></div>
     ${g.form5.length?`<div class="row" style="gap:6px;margin-top:14px"><span class="mute" style="font-size:13px;margin-right:4px">Form</span>${g.form5.map(dot).join('')}</div>`:''}</div>`;
     if(g.over)body+=`<div class="card" style="border-color:var(--r);margin-top:14px"><b style="color:var(--r)">You have been sacked</b><div class="mute" style="font-size:13px;margin:6px 0 12px">The board lost faith in you. Your career at ${t[0]} is over.</div><button class="btn" id="mg-over">Start a new career</button></div>`;
-    else if(done)body+=`<div class="card" style="border-color:var(--y);margin-top:14px"><b style="color:var(--y)">Season complete</b><div class="mute" style="font-size:13px;margin:6px 0 12px">You finished ${pos}${ordS(pos)}. The board want a word.</div><button class="btn" id="mg-end">Season review</button></div>`;
+    else if(done&&!ct)body+=`<div class="card" style="border-color:var(--y);margin-top:14px"><b style="color:var(--y)">Season complete</b><div class="mute" style="font-size:13px;margin:6px 0 12px">You finished ${pos}${ordS(pos)}. The board want a word.</div><button class="btn" id="mg-end">Season review</button></div>`;
     else{
       const inj=g.squad.filter(p=>!mgAvail(p)).length;
-      body+=`<h2>Next match</h2><div class="card"><div class="fx" style="margin-top:2px"><div>${mgBadge(uh?g.club:opp)}<div class="tn">${tName(uh?g.club:opp)}</div></div><div class="vs">v</div><div>${mgBadge(uh?opp:g.club)}<div class="tn">${tName(uh?opp:g.club)}</div></div></div>
-      <div class="mute" style="text-align:center;font-size:13px;margin-top:10px">Matchday ${g.rd+1} of ${MG_RD} · ${uh?'Home':'Away'}${inj?` · ${inj} unavailable`:''}</div>
-      <div class="grid2" style="margin-top:14px"><button class="btn" id="mg-play">Play match</button><button class="btn ghost" id="mg-squad">Squad</button></div></div>`;
+      body+=`<h2>${ct?CUP_NAME+' · '+CUP_N[g.cup.r]:'Next match'}</h2><div class="card"${der?' style="border-color:var(--r)"':''}><div class="fx" style="margin-top:2px"><div>${mgBadge(uh?g.club:opp)}<div class="tn">${tName(uh?g.club:opp)}</div></div><div class="vs">v</div><div>${mgBadge(uh?opp:g.club)}<div class="tn">${tName(uh?opp:g.club)}</div></div></div>
+      ${der?`<div style="text-align:center;margin-top:10px"><span class="chip r">DERBY</span></div>`:''}<div class="mute" style="text-align:center;font-size:13px;margin-top:10px">${ct?'Knockout tie. A draw goes to penalties.':'Matchday '+(g.rd+1)+' of '+MG_RD}  · ${uh?'Home':'Away'}${inj?` · ${inj} unavailable`:''}</div>
+      <div class="grid2" style="margin-top:14px"><button class="btn" id="mg-play">${ct?'Play cup tie':'Play match'}</button><button class="btn ghost" id="mg-squad">Squad</button></div></div>`;
     }
-    if(g.res.length)body+=`<h2>Results</h2><div class="card" style="padding:4px 16px">${g.res.slice(-6).reverse().map(r=>`<div class="brk"><span>MD${r.rd} · ${r.uh?'v':'at'} ${tName(r.opp)}</span><b style="color:${r.pts===3?'var(--g)':r.pts===1?'var(--y)':'var(--r)'}">${r.gf}-${r.ga}</b></div>`).join('')}</div>`;
+    if(g.res.length)body+=`<h2>Results</h2><div class="card" style="padding:4px 16px">${g.res.slice(-6).reverse().map(r=>`<div class="brk"><span>MD${r.rd} · ${r.uh?'v':'at'} ${tName(r.opp)}${r.derby?' · Derby':''}</span><b style="color:${r.pts===3?'var(--g)':r.pts===1?'var(--y)':'var(--r)'}">${r.gf}-${r.ga}</b></div>`).join('')}</div>`;
+    if(g.cup){const c=g.cup;body+=`<h2>${CUP_NAME}</h2><div class="card"><div class="brk" style="padding:6px 0"><span class="mute">Status</span><b style="color:${c.champ===g.club?'var(--g)':c.out?'var(--r)':'var(--y)'}">${mgCupLine(g)}</b></div>${!c.done&&!c.out&&c.alive.includes(g.club)&&!ct?`<div class="mute" style="font-size:13px;padding:4px 0 6px">Next: ${CUP_N[c.r]}, played before matchday ${CUP_AT[c.r]+1}.${c.r===0&&c.alive.length===10?' Some clubs get a bye.':''}</div>`:''}${c.last&&c.last.length?`<div class="mute" style="font-size:12px;font-weight:700;letter-spacing:.8px;margin:8px 0 2px">${(c.round||'').toUpperCase()} RESULTS</div>${c.last.map(x=>`<div class="mute" style="font-size:13px;padding:3px 0">${x}</div>`).join('')}`:''}</div>`}
   }else if(tab==='squad'){
     const xi=mgXI(g),bench=g.squad.filter(p=>!g.xi.includes(p.id)).sort((a,b)=>POSL.indexOf(a.p)-POSL.indexOf(b.p)||b.o-a.o),S=mgStr(xi,g.tac,0,1);
     body=`<div class="card" style="margin-top:14px"><div class="mute" style="font-size:12px;font-weight:700;letter-spacing:1px">FORMATION</div><div class="row" style="gap:8px;margin:8px 0 14px;flex-wrap:wrap">${Object.keys(FORMS).map(k=>`<button class="chip ${g.form===k?'y':''}" data-gform="${k}">${k}</button>`).join('')}</div>
@@ -2810,7 +2871,9 @@ function renderMgr(){
   }else{
     const top=g.squad.slice().sort((a,b)=>b.g-a.g)[0];
     body=`<div class="card" style="margin-top:14px"><div class="brk"><span>Objective</span><b>${g.obj.t}</b></div><div class="brk"><span>Board confidence</span><b>${g.board}</b></div><div class="brk"><span>Fan mood</span><b>${g.fans}</b></div><div class="brk"><span>Budget</span><b>${mgFmt(g.cash)}</b></div>${top&&top.g?`<div class="brk"><span>Top scorer</span><b>${top.n} (${top.g})</b></div>`:''}</div>
-    <h2>History</h2><div class="card" style="padding:4px 16px">${g.hist.length?g.hist.slice().reverse().map(h=>`<div class="brk"><span>${ssLabel(h.yr)} · ${h.pos}${ordS(h.pos)}</span><b style="color:${h.met?'var(--g)':'var(--r)'}">${h.met?'Objective met':'Missed'}</b></div>`).join(''):'<div class="mute" style="padding:12px">No seasons finished yet.</div>'}</div>`;
+    <div class="card" style="margin-top:12px"><div class="brk"><span>Local rivals</span><b>${RIV[g.club]?tName(RIV[g.club]):'None'}</b></div><div class="brk"><span>Derby wins</span><b>${g.derbyW||0}</b></div></div>
+    <h2>Trophy cabinet</h2><div class="card" style="padding:4px 16px">${(g.trophies&&g.trophies.length)?g.trophies.slice().reverse().map(x=>`<div class="brk"><span>${x.t}</span><b>${ssLabel(x.yr)}</b></div>`).join(''):'<div class="mute" style="padding:12px">No trophies yet. Win the league or the cup.</div>'}</div>
+    <h2>History</h2><div class="card" style="padding:4px 16px">${g.hist.length?g.hist.slice().reverse().map(h=>`<div class="brk"><span>${ssLabel(h.yr)} · ${h.pos}${ordS(h.pos)}</span><span style="text-align:right"><b style="color:${h.met?'var(--g)':'var(--r)'}">${h.met?'Objective met':'Missed'}</b>${h.cup?`<div class="mute" style="font-size:12px">Cup: ${h.cup}</div>`:''}</span></div>`).join(''):'<div class="mute" style="padding:12px">No seasons finished yet.</div>'}</div>`;
   }
   el.innerHTML=head+body;
 }
@@ -2826,7 +2889,7 @@ $('#s-mgr').addEventListener('click',e=>{
   if(b=t.closest('[data-gdel]')){const i=+b.dataset.gdel;if(mgDelArm===i){m.slots[i]=null;if(m.slot===i)m.slot=null;mgDelArm=-1;mgSave()}else{mgDelArm=i;clearTimeout(mgDelT);mgDelT=setTimeout(()=>{mgDelArm=-1;renderMgr()},3000);renderMgr()}return}
   if(t.closest('#mg-slots')){m.slot=null;mgSave();return}
   if(!g)return;
-  if(b=t.closest('[data-mt]')){g.tab=b.dataset.mt;MGSELP=null;persist();renderMgr();return}
+  if(b=t.closest('[data-mt]')){g.tab=b.dataset.mt;MGSELP=null;persist();renderMgr();motionEnter($('#s-mgr'),true);return}
   if(t.closest('#mg-play')){mgOpen();return}
   if(t.closest('#mg-squad')){g.tab='squad';mgSave();return}
   if(t.closest('#mg-over')){const i=m.slot;m.slots[i]=null;m.slot=null;mgSave();return}
@@ -2861,7 +2924,7 @@ function mgSeasonReview(g){
   const pos=mgPos(g),met=pos<=g.obj.pos;
   $('#mgm').classList.add('on');
   $('#mgm').innerHTML=`<div class="mgbody"><div class="mute" style="font-weight:700;letter-spacing:1px;font-size:12px">SEASON REVIEW</div><div style="font-size:30px;font-weight:800;letter-spacing:-1px;margin:6px 0 16px">${ssLabel(g.yr)}</div>
-  <div class="card"><div class="brk"><span>Final position</span><b>${pos}${ordS(pos)}</b></div><div class="brk"><span>Points</span><b>${g.table[g.club].pts}</b></div><div class="brk"><span>Objective</span><b>${g.obj.t}</b></div></div>
+  <div class="card"><div class="brk"><span>Final position</span><b>${pos}${ordS(pos)}</b></div><div class="brk"><span>Points</span><b>${g.table[g.club].pts}</b></div><div class="brk"><span>Objective</span><b>${g.obj.t}</b></div><div class="brk"><span>${CUP_NAME}</span><b>${mgCupLine(g)}</b></div></div>
   <div class="card" style="margin-top:12px;border-color:${met?'var(--g)':'var(--r)'}"><b style="color:${met?'var(--g)':'var(--r)'}">${met?(pos===1?'Champions!':'Objective met'):'Objective missed'}</b><div class="mute" style="font-size:13px;margin-top:4px">${met?'The board are delighted. Confidence rises and extra funds are released.':'The board are disappointed. Your job is under pressure.'}</div></div>
   <button class="btn" id="mg-next" style="margin-top:18px">${met?'Start next season':'Continue'}</button></div>`;
 }
@@ -2915,6 +2978,106 @@ function mgRecover(){
     m.slot=old;
   });
 }
+/* ---------- MANAGER CUP, DERBIES, ACHIEVEMENTS ---------- */
+const CUP_AT=[3,7,12,16],CUP_N=['Play-off round','Quarter-final','Semi-final','Final'],CUP_NAME='Stoppage Cup';
+const RIVPAIRS=[['MNU','MCI'],['LIV','EVE'],['ARS','TOT'],['CHE','FUL'],['NEW','LEE'],['AVL','NFO'],['BHA','CRY'],['WHU','BRE'],['WOL','BOU']];
+const RIV={};RIVPAIRS.forEach(([a,b])=>{RIV[a]=b;RIV[b]=a});
+const isDerby=(a,b)=>RIV[a]===b;
+const shuf=a=>a.slice().sort(()=>Math.random()-.5);
+function mgCupNew(g){
+  let r=0;while(r<4&&CUP_AT[r]<g.rd)r++;
+  const c={r,alive:[],ties:[],byes:[],drawn:false,out:false,done:false,champ:null,last:[],played:false};
+  if(r>=4){c.done=true;return c}
+  const size=[10,8,4,2][r];
+  c.alive=size>=g.teams.length?g.teams.slice():[g.club,...shuf(g.teams.filter(x=>x!==g.club)).slice(0,size-1)];
+  return c;
+}
+function mgCupDraw(c){
+  const a=shuf(c.alive);c.ties=[];c.byes=[];
+  if(c.alive.length===10){c.byes=a.slice(4);c.ties=[{h:a[0],a:a[1]},{h:a[2],a:a[3]}]}
+  else for(let i=0;i+1<a.length;i+=2)c.ties.push({h:a[i],a:a[i+1]});
+  c.drawn=true;c.played=false;
+}
+function mgCupPlay(g,t){
+  const sx=ssStr(t.h,g.yr)*1.04,sy=ssStr(t.a,g.yr);let x=ssGoals(sx,sy),y=ssGoals(sy,sx*.95);
+  t.sc=[x,y];t.w=x>y?t.h:y>x?t.a:(Math.random()<.5+(sx-sy)*.2?t.h:t.a);if(x===y)t.pen=1;
+}
+function mgCupTie(g){
+  const c=g&&g.cup;if(!c||c.done||c.out||!c.alive.includes(g.club))return null;
+  if(g.rd<CUP_AT[c.r])return null;
+  if(!c.drawn)mgCupDraw(c);
+  const t=c.ties.find(x=>x.h===g.club||x.a===g.club);
+  return t&&!t.w?t:null;
+}
+/* resolve every round that is due, stopping when the user has a tie to play */
+function mgCupSync(g){
+  if(!g)return;if(!g.cup)g.cup=mgCupNew(g);
+  const c=g.cup;let guard=0;
+  while(!c.done&&g.rd>=CUP_AT[c.r]&&guard++<6){
+    if(!c.drawn)mgCupDraw(c);
+    if(mgCupTie(g))return;
+    c.ties.forEach(t=>{if(!t.w)mgCupPlay(g,t)});
+    const win=c.ties.map(t=>t.w).concat(c.byes);
+    c.last=c.ties.map(t=>tName(t.h)+' '+t.sc[0]+'-'+t.sc[1]+' '+tName(t.a)+(t.pen?' ('+tName(t.w)+' on pens)':''));
+    c.round=CUP_N[c.r];
+    if(!win.includes(g.club)&&!c.out)c.out=true;
+    c.alive=win;c.r++;c.drawn=false;c.played=false;
+    if(c.r>=4){c.done=true;c.champ=win[0];if(c.champ===g.club)mgCupTrophy(g)}
+  }
+}
+function mgCupTrophy(g){
+  g.trophies=g.trophies||[];if(!g.trophies.some(t=>t.yr===g.yr&&t.t===CUP_NAME))g.trophies.push({yr:g.yr,t:CUP_NAME});
+  g.cash=Math.round((g.cash+6)*10)/10;g.fans=clamp(g.fans+6,0,100);g.board=clamp(g.board+8,0,100);ach('m_cup');
+}
+/* called from mgFinish for a cup tie */
+function mgCupResult(g,m,won){
+  const c=g.cup,t=c.ties.find(x=>x.h===g.club||x.a===g.club);if(!t)return;
+  t.sc=m.uh?[m.su,m.so]:[m.so,m.su];t.w=won?g.club:m.opp;if(m.su===m.so)t.pen=1;
+  if(!won)c.out=true;else{g.cash=Math.round((g.cash+1)*10)/10;if(c.r===3)ach('m_cupfin')}
+  if(c.r===2&&won)ach('m_cupfin');
+  mgCupSync(g);
+}
+function mgCupLine(g){
+  const c=g.cup;if(!c)return '';
+  if(c.done)return c.champ===g.club?'Winners':c.out?'Knocked out':'Finished';
+  if(c.out)return 'Knocked out';
+  return CUP_N[c.r]||'';
+}
+/* ----- derbies ----- */
+function mgDerbyNote(a,b){return `${tName(a)} v ${tName(b)} is a derby. The crowd will be hostile, tempers run high and the board expect a result.`}
+/* ----- achievements ----- */
+const ACH=[
+ ['r_first','First whistle','Referee a match'],['r_ten','Ten matches','Referee 10 matches'],['r_hundred','Century of calls','Make 100 decisions'],
+ ['r_reds','Red mist','Show 10 red cards in total'],['r_lvl','On the up','Reach referee level 3'],['r_trophy','Cabinet filler','Earn 6 referee trophies'],
+ ['m_win','First win','Win a match as a manager'],['m_big','Thrashing','Win a match by four goals or more'],['m_streak','On fire','Win five league games in a row'],
+ ['m_overturn','Protest pays off','Get a decision overturned after you protest'],['m_derby','Derby day','Win a derby'],['m_derby3','Local hero','Win three derbies'],
+ ['m_cupfin','Wembley way','Reach the cup final'],['m_cup','Cup winners','Win the Stoppage Cup'],['m_pens','Nerves of steel','Win a penalty shoot-out'],
+ ['m_champ','Champions','Win the league as a manager'],['m_double','The double','Win the league and the cup in one season'],['m_sack','The sack','Get sacked by your board'],
+ ['m_three','Long haul','Finish three seasons as a manager'],['s_promo','Moving up','Get promoted in Season career']
+];
+function ach(id){
+  SAVE.ach=SAVE.ach||{};if(SAVE.ach[id])return;
+  const a=ACH.find(x=>x[0]===id);if(!a)return;
+  SAVE.ach[id]=1;try{persist()}catch(e){}
+  setTimeout(()=>{try{toast('Achievement: '+a[1])}catch(e){}},1100);
+}
+function achCheck(){
+  try{
+    const t=SAVE.tot||{};
+    if(SAVE.matches>=1)ach('r_first');if(SAVE.matches>=10)ach('r_ten');if(t.calls>=100)ach('r_hundred');if(t.red>=10)ach('r_reds');
+    if(lvlOf()>=3)ach('r_lvl');if(Object.keys(SAVE.tr||{}).filter(k=>SAVE.tr[k]).length>=6)ach('r_trophy');
+    (SAVE.slots||[]).forEach(s=>{if(s&&s.hist&&s.hist.some(h=>h.mv==='up'))ach('s_promo')});
+    (mgSlots().slots||[]).forEach(g=>{if(!g)return;
+      if(g.form5&&g.form5.length===5&&g.form5.every(x=>x==='W'))ach('m_streak');
+      if(g.hist&&g.hist.length>=3)ach('m_three');if(g.over)ach('m_sack');
+      if((g.derbyW||0)>=1)ach('m_derby');if((g.derbyW||0)>=3)ach('m_derby3');
+    });
+  }catch(e){}
+}
+function renderAch(){
+  const A=SAVE.ach||{},n=ACH.filter(x=>A[x[0]]).length;
+  return `<h2>Achievements · ${n} / ${ACH.length}</h2><div class="card" style="padding:4px 16px">${ACH.map(x=>`<div class="brk" style="${A[x[0]]?'':'opacity:.5'}"><span style="display:block"><b style="font-size:14.5px">${x[1]}</b><span class="mute" style="display:block;font-size:12.5px">${x[2]}</span></span><span class="chip ${A[x[0]]?'y':''}">${A[x[0]]?'Done':'Locked'}</span></div>`).join('')}</div>`;
+}
 /* ---------- MAIN MENU, NAVIGATION, QUALITY OF LIFE ---------- */
 const MODES=[
  ['fix','Referee','Take charge of a match and make the big calls',`<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M3 12h6M15 12h6"/>`],
@@ -2946,6 +3109,7 @@ function renderMenu(){
   ${tip?`<div class="card mn-tip"><b>Welcome</b><div class="mute" style="font-size:14px;margin:6px 0 12px;line-height:1.4">Referee matches, review VAR incidents, climb the leagues, or manage a club and argue with the officials. Your progress saves itself. Settings are under Career and stats.</div><button class="btn sm" id="mn-tipx">Got it</button></div>`:''}
   ${last?`<button class="mn-cont" data-go="${SAVE.last}"><span class="mute" style="font-size:12px;font-weight:700;letter-spacing:1px">CONTINUE</span><b>${SCRN[SAVE.last]}</b><span class="mute" style="font-size:13px">${last}</span></button>`:''}
   <div class="mn-grid">${MODES.map(m=>`<button class="mn-card" data-go="${m[0]}"><svg viewBox="0 0 24 24">${m[3]}</svg><b>${m[1]}</b><span>${m[2]}</span></button>`).join('')}</div>
+  <button class="mn-cont" data-go="car" style="margin-top:12px"><span class="mute" style="font-size:12px;font-weight:700;letter-spacing:1px">ACHIEVEMENTS</span><b>${ACH.filter(x=>(SAVE.ach||{})[x[0]]).length} of ${ACH.length} unlocked</b></button>
   <div class="mute" style="text-align:center;font-size:12px;margin:18px 0 6px">Saves automatically. Back up from Career and stats.</div></div>`;
 }
 function showMenu(){renderMenu();$('#menu').classList.add('on');document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t==='menu'))}
@@ -2970,6 +3134,32 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&($('#matc
 /* ---- tell the player when a new version arrives ---- */
 try{if('serviceWorker' in navigator&&navigator.serviceWorker.controller){navigator.serviceWorker.addEventListener('controllerchange',()=>{toast('Updated to the latest version')})}}catch(e){}
 if(location.hash==='#nomenu'){$('#menu').classList.remove('on');document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t==='fix'))}
+/* ---------- MOTION: leave/enter helpers, tab indicator ---------- */
+const MOT=new WeakMap();
+function motionEnter(el,soft){
+  if(!el)return;const o=MOT.get(el)||{};clearTimeout(o.t);
+  el.classList.remove('enter','soft');void el.offsetWidth;
+  el.classList.add('enter');if(soft)el.classList.add('soft');
+  o.t=setTimeout(()=>el.classList.remove('enter','soft'),soft?340:760);MOT.set(el,o);
+}
+(function(){
+  const SEL='.screen,#menu,#match,#mgm,.over,#ov-press';
+  document.querySelectorAll(SEL).forEach(el=>{
+    new MutationObserver(ms=>{
+      for(const m of ms){
+        const was=(m.oldValue||'').split(/\s+/).includes('on'),now=el.classList.contains('on'),o=MOT.get(el)||{};
+        if(was&&!now){el.classList.add('leaving');clearTimeout(o.l);o.l=setTimeout(()=>el.classList.remove('leaving'),210);MOT.set(el,o)}
+        else if(!was&&now){clearTimeout(o.l);el.classList.remove('leaving');if(el.classList.contains('screen')||el.id==='menu')motionEnter(el)}
+      }
+    }).observe(el,{attributes:true,attributeFilter:['class'],attributeOldValue:true});
+  });
+  const tabs=document.getElementById('tabs');if(!tabs)return;
+  const ind=document.createElement('i');ind.id='tabind';tabs.appendChild(ind);
+  function place(){const b=tabs.querySelector('button.on');if(!b)return;const x=b.offsetLeft+b.offsetWidth/2-15;ind.style.transform='translateX('+x+'px)'}
+  new MutationObserver(place).observe(tabs,{attributes:true,subtree:true,attributeFilter:['class']});
+  window.addEventListener('resize',()=>{ind.style.transition='none';place();requestAnimationFrame(()=>{ind.style.transition=''})});
+  place();setTimeout(place,300);
+})();
 /* ---------- FULL TIME ---------- */
 const GRADE=r=>r>=8.5?'Outstanding':r>=7.5?'Excellent':r>=6.5?'Good':r>=5.5?'Acceptable':r>=4?'Below standard':'Poor';
 function award(c){
@@ -2981,7 +3171,7 @@ function award(c){
     daily3:SAVE.daily.streak>=3,daily5:c.isDaily&&c.counted&&c.good===5
   },fresh=[];
   TROPHIES.forEach(t=>{if(want[t[0]]&&!SAVE.tr[t[0]]){SAVE.tr[t[0]]=true;fresh.push(t[1])}});
-  return fresh;
+  achCheck();return fresh;
 }
 function finishMatch(tri){
   M.phase='ft';tri();setTimeout(()=>applause(9),900);crowdOff();clearSaved();$('#quit').style.display='none';
@@ -3078,6 +3268,7 @@ $('#s-fix').addEventListener('click',e=>{
   const tf=e.target.closest('[data-tf]');if(tf){SAVE.tfocus=tf.dataset.tf;persist();renderHome()}
 });
 function renderCareer(){
+  achCheck();
   const t=SAVE.tot,acc=t.calls?Math.round(t.good/t.calls*100):0,r=SAVE.ratings,P=SAVE.profile;
   const ini=(P.name.split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase())||'R';
   const bars=r.length?`<svg viewBox="0 0 ${Math.max(r.length,6)*30} 110" width="100%" style="display:block">${r.map((x,i)=>{const h=x/10*80;return `<rect x="${i*30+4}" y="${90-h}" width="22" height="${h}" rx="5" fill="${x>=7?'#3ddc84':x>=5.5?'#ffd43b':'#ff4b41'}"/><text x="${i*30+15}" y="105" fill="#8fa399" font-size="9" text-anchor="middle">${x.toFixed(1)}</text>`}).join('')}</svg>`:'<div class="mute" style="font-size:14px">Your last matches appear here.</div>';
@@ -3088,6 +3279,7 @@ function renderCareer(){
   <div class="row" style="margin-top:14px;gap:10px">${cols.map(c=>`<button class="swatch ${c===P.col?'on':''}" data-c="${c}" style="background:${c}" aria-label="Badge colour"></button>`).join('')}</div></div>
   <h2>Trophy cabinet · ${got} / ${TROPHIES.length}</h2>
   <div class="trophies">${TROPHIES.map(x=>`<div class="tro ${SAVE.tr[x[0]]?'on':''}"><i></i><b>${x[1]}</b><span>${x[2]}</span></div>`).join('')}</div>
+  ${renderAch()}
   <h2>Stats</h2>
   <div class="grid2"><div class="stat"><b>${SAVE.matches}</b><span>Matches</span></div><div class="stat"><b>${acc}%</b><span>Spot-on decisions</span></div>
   <div class="stat"><b>${t.yel}</b><span>Yellow cards</span></div><div class="stat"><b>${t.red}</b><span>Red cards</span></div>
