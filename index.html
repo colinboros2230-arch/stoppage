@@ -634,6 +634,57 @@ STORIES.push({id:'final',w:2,min:3,title:'Cup final',txt:'The whole country is w
  {id:'cups',w:0,min:0,title:'Cup semi-final',txt:'Two wins from glory. The stakes are rising.',ten:[30,30],mult:1.25},
  {id:'cupf',w:0,min:0,title:'Cup final',txt:'The final. Rate 6.5 or better to lift the cup.',ten:[38,38],mult:1.5});
 TROPHIES.push(['cupwin','Cup winner','Win the cup run final']);
+/* ---------- MORE REFEREE CALLS: new incidents, text variants, injuries and treatment ---------- */
+const TXV={
+ fair:[(o,v)=>`${F(v)} hits the turf after a strong tackle from ${F(o)} in the middle of the park.`,(o,v)=>`${F(o)} steps in on ${F(v)}, who tumbles over and looks to you for a free kick.`],
+ late:[(o,v)=>`${F(v)} releases the ball and ${F(o)} comes in a beat behind it, catching his ankle.`,(o,v)=>`A heavy, mistimed slide from ${F(o)} flattens ${F(v)} after the pass has gone.`],
+ tactical:[(o,v)=>`${F(v)} spins away to start a counter, but ${F(o)} hauls him back by the shirt.`,(o,v)=>`With the break on, ${F(o)} grabs ${F(v)} round the waist to kill the attack.`],
+ minorpull:[(o,v)=>`${F(o)} gives ${F(v)}'s shirt a quick tug as they race for a long ball.`,(o,v)=>`Chasing a punt down the line, ${F(o)} pinches the shirt of ${F(v)}.`],
+ shoulder:[(o,v)=>`${F(v)} and ${F(o)} go shoulder to shoulder for a loose ball, and ${v.name} ends up on the floor.`,(o,v)=>`A race for the ball ends with ${F(v)} flat on his back after meeting ${F(o)}.`],
+ dive:[(o,v)=>`${F(v)} drops to the floor outside the area and looks at you for a free kick.`,(o,v)=>`${F(v)} hits the deck after running into ${F(o)} and waves for a foul.`],
+ divebox:[(o,v)=>`${F(v)} goes down in the area with ${F(o)} nearby and appeals for a spot kick.`,(o,v)=>`Inside the box, ${F(v)} hits the grass as ${F(o)} approaches. The home end shout for a penalty.`],
+ softbox:[(o,v)=>`${F(v)} goes over in the box after a touch from ${F(o)}.`,(o,v)=>`A nudge from ${F(o)} sends ${F(v)} down in the area. Claims for a penalty.`],
+ handsoft:[(o,v)=>`${F(v)} blasts from close range and the ball cannons off the arm of ${F(o)} in the box.`,(o,v)=>`The ball is smashed at ${F(o)} from point-blank range and strikes his arm.`],
+ handpen:[(o,v)=>`${F(o)} puts an arm out and blocks a cross from ${F(v)} in the area.`,(o,v)=>`${F(v)}'s cross hits the raised arm of ${F(o)} inside the penalty area.`],
+ dogsoout:[(o,v)=>`${F(v)} is clean through from halfway and ${F(o)} takes him out.`,(o,v)=>`With only the keeper to beat, ${F(v)} is felled by ${F(o)} 30 metres from goal.`],
+ dogsoin:[(o,v)=>`${F(v)} is about to shoot in the area when ${F(o)} slides in and brings him down.`,(o,v)=>`Through on goal, ${F(v)} is caught by a sliding ${F(o)} inside the box.`],
+ elbow:[(o,v)=>`While the play is elsewhere, ${F(o)} throws an elbow at ${F(v)}.`,(o,v)=>`Off the ball, ${F(v)} falls holding his face after an arm from ${F(o)}.`],
+ behind:[(o,v)=>`${F(o)} shoves ${F(v)} in the back by the touchline after the ball is gone.`,(o,v)=>`The ball is out of reach, but ${F(o)} cleans out ${F(v)} from behind on the line.`],
+ serious:[(o,v)=>`${F(o)} goes in studs first at ${F(v)} with both feet off the ground.`,(o,v)=>`A wild, high lunge from ${F(o)} catches ${F(v)} with his studs.`],
+ keeper:[(o,v)=>`At the corner, ${F(o)} crashes into keeper ${F(v)} as the ball comes over.`,(o,v)=>`Keeper ${F(v)} comes for the cross and is shoved by ${F(o)}.`],
+ adv:[(o,v)=>`${F(o)} brings down ${F(v)} from behind, but he stumbles on and carries the ball forward.`,(o,v)=>`${F(v)} is clipped by ${F(o)} yet keeps his feet and runs at goal.`],
+ dissent:[(o,v)=>`${F(o)} loses it after your whistle and boots the ball into the stand.`,(o,v)=>`Furious at a free kick, ${F(o)} shouts in your face and slams the ball down.`],
+ trip:[(o,v)=>`${F(v)} is about to shoot in the box when ${F(o)} catches his standing foot.`,(o,v)=>`A stray leg from ${F(o)} takes out ${F(v)} in the area.`],
+ corner:[(o,v)=>`As the corner comes in, ${F(o)} grabs a fistful of ${F(v)}'s shirt.`,(o,v)=>`At the set piece, ${F(v)} is held back by the shirt by ${F(o)} inside the box.`],
+ heads:[(o,v)=>`${F(o)} and ${F(v)} collide in the air and both stay down holding their heads.`,(o,v)=>`A heavy clash of heads between ${F(o)} and ${F(v)} as they go for a high ball.`]
+};
+const txPick=tp=>{const a=TXV[tp.id];return a&&Math.random()<.67?pick(a):tp.tx};
+const rcw=p=>{const r=(typeof M!=='undefined'&&M&&M.recent)||[],i=r.lastIndexOf(p.id);return i<0?1:(r.length-i<=3?.06:r.length-i<=8?.35:1)};
+/* referee mode: the non-VAR calls from the VAR pack can be used too */
+TP.forEach(t=>{if(NEWTP.includes(t)&&!t.lnOnly&&!(t.up||t.gt||t.off||t.gl||t.bu))t.vro=0});
+const REFTP=[
+{id:'cleanslide',w:3,min:0,zone:'mid',tx:(o,v)=>`${F(o)} slides in, wins the ball cleanly, and ${F(v)} trips over his leg.`,saw:()=>`The ball is won first. The contact afterwards is just his momentum.`,call:'playon',card:0,cue:{b:1,c:1,f:1},law:'Winning the ball',why:'A clean tackle on the ball is not a foul, even if the player carries on and an opponent trips over him afterwards.'},
+{id:'wrap',w:3,min:0,zone:'wing',tx:(o,v)=>`${F(o)} wraps an arm around ${F(v)} as they challenge for a throw-in.`,saw:()=>`He holds him back with no attempt to play the ball.`,call:'foul',side:'o',card:0,cue:{p:1,c:1},law:'Holding an opponent',why:'Holding an opponent, even briefly, is a direct free kick. A yellow card is for holding that stops a promising attack.'},
+{id:'blockrun',w:3,min:0,zone:'mid',scene:'shoulder',tx:(o,v)=>`${F(o)} steps across the path of ${F(v)} to block his run, nowhere near the ball.`,saw:()=>`The ball is out of reach. He simply gets in his way.`,call:'foul',side:'o',card:0,cue:{c:1,f:1},law:'Impeding without the ball',why:'Blocking an opponent while the ball is not within playing distance is impeding. It is an indirect free kick, and no card is needed.'},
+{id:'pushwall',w:3,min:0,zone:'box',box:1,scene:'corner',tx:(o,v)=>`As the set piece is delivered, ${F(o)} shoves ${F(v)} in the back inside the area.`,saw:()=>`A clear two-handed push stops him from reaching the ball.`,call:'foul',side:'o',card:0,cue:{c:1,f:1},law:'Pushing at set pieces',why:'A push before the ball arrives is a foul. In the area it is a penalty.'},
+{id:'lightbrush',w:3,min:0,zone:'mid',scene:'dive',tx:(o,v)=>`${F(v)} collapses clutching his face, but ${F(o)} only brushed his arm.`,saw:()=>`There is a light brush on the arm. Nothing near the face.`,call:'sim',side:'v',card:1,cue:{g:1,f:1},law:'Simulation',why:'Pretending to be hurt to win a free kick is simulation. It is a yellow card and a free kick to the other team.'},
+{id:'studs',w:3,min:0,zone:'mid',scene:'late',tx:(o,v)=>`${F(o)} stands on the foot of ${F(v)} while they chase a loose ball.`,saw:()=>`His studs land on the top of the foot. He is not looking at the ball.`,call:'foul',side:'o',card:1,cue:{l:1,c:1,f:1},law:'Reckless challenge',why:'Stamping on an opponent with no regard for his safety is reckless. That is a yellow card.'},
+{id:'handmid',w:3,min:0,zone:'mid',scene:'handpen',tx:(o,v)=>`${F(o)} knocks the ball away with his hand to stop a counter-attack by ${F(v)}.`,saw:()=>`A deliberate handball to break up a promising attack.`,call:'foul',side:'o',card:1,cue:{h:1},law:'Handball stopping an attack',why:'Deliberate handball that stops a promising attack is a yellow card for unsporting behaviour.'},
+{id:'hbacc',w:3,min:0,zone:'mid',scene:'handsoft',tx:(o,v)=>`A hard pass from ${F(v)} strikes the arm of ${F(o)} from two metres away.`,saw:()=>`His arm is by his side. He has no time to move it.`,call:'playon',card:0,cue:{h:1},law:'Accidental handball',why:'The ball hit his arm from a very short distance and his arm was in a natural position. That is not an offence.'},
+{id:'gkcrash',w:3,min:1,zone:'box',box:1,att:'o',gkV:1,scene:'keeper',tx:(o,v)=>`${F(o)} runs into keeper ${F(v)} just after he has caught the ball.`,saw:()=>`The keeper has the ball in his hands. The attacker never tries to play it.`,call:'foul',side:'o',card:0,cue:{c:1,f:1},law:'Challenging the keeper',why:'You cannot charge a keeper who has the ball in his hands. It is a direct free kick to the defending team.'},
+{id:'delay',w:3,min:0,zone:'mid',scene:'dissent',tx:(o,v)=>`${F(o)} picks the ball up and walks away after you blow for a free kick against his side.`,saw:()=>`He is clearly wasting time and delaying the restart.`,call:'foul',side:'o',card:1,cue:{},law:'Delaying the restart',why:'Holding on to the ball or walking away to delay a restart is a yellow card.'},
+{id:'highboot',w:3,min:0,zone:'mid',scene:'heads',tx:(o,v)=>`${F(o)} swings a high boot at the ball and catches ${F(v)} on the shoulder.`,saw:()=>`It is a high foot near the head, but he is looking only at the ball.`,call:'foul',side:'o',card:0,cue:{c:1,f:1,fd:0},law:'Playing in a dangerous way',why:'A high foot near an opponent is dangerous play. Without excessive force, it is a free kick with no card.'},
+{id:'clash',w:3,min:0,zone:'mid',scene:'shoulder',tx:(o,v)=>`${F(v)} runs into ${F(o)} as they both go for the ball, and ${v.name} is knocked off his feet.`,saw:(o,v)=>`${v.name} runs into him. ${o.name} is standing his ground and playing the ball.`,call:'playon',card:0,cue:{c:1,f:1,soft:1},law:'Fair challenge',why:'Running into an opponent who is legitimately playing the ball is not a foul by the defender.'},
+{id:'injknee',w:3,min:0,zone:'mid',scene:'injury',inj:1,tx:(o,v)=>`${F(v)} lands awkwardly with no one near him and stays down holding his knee.`,saw:()=>`He is clearly in pain and cannot get up. Play has moved to a neutral area.`,call:'treat',card:0,cue:{g:1,f:1},law:'Injuries and treatment',why:'If a player is seriously injured, stop play so the physios can treat him. Restart with a drop ball for the team that had possession.'},
+{id:'injcramp',w:3,min:0,zone:'mid',scene:'injury',inj:1,tx:(o,v)=>`${F(v)} grabs his hamstring and stops running while his side still has the ball.`,saw:()=>`It looks like cramp. He is waving that he is fine and wants to keep going.`,call:'playon',card:0,cue:{g:1,f:1},law:'Minor injuries',why:'If a player is only slightly hurt, play continues. The physios can come on at the next natural stoppage.'},
+{id:'injkeeper',w:2,min:1,zone:'box',box:1,scene:'injury',inj:1,tx:(o,v)=>`${F(v)} slams into the post and stays down in the area.`,saw:()=>`He has hit the post hard and cannot get up. His team have the ball.`,call:'treat',card:0,cue:{g:1,f:1},law:'Injuries and treatment',why:'A serious injury means the game must stop. After treatment you restart with a drop ball.'},
+{id:'injknock',w:2,min:0,zone:'mid',scene:'injury',inj:1,tx:(o,v)=>`${F(v)} takes a knock on the ankle but rolls over and gets straight back up.`,saw:()=>`He is up immediately and signals he can continue.`,call:'playon',card:0,cue:{g:1,f:1},law:'Minor injuries',why:'If the player is not seriously hurt, play on. Stopping for every knock wastes time.'}
+];
+REFTP.forEach(t=>{t.vro=0});
+TP.push(...REFTP);
+/* a clash of heads needs treatment */
+TP.forEach(t=>{if(t.id==='heads'){t.call='treat';t.cue={c:1,f:1,fd:1,soft:1};t.law='Head injuries';t.saw=()=>`Both players are down and one is not moving. A head injury must be treated at once.`;t.why='When a player may have a head injury you stop play at once. After treatment, restart with a drop ball for the team that had possession.'}});
+LAWS.push(['Injuries and drop balls','If a player is seriously hurt, stop play so the physios can treat him. A head injury means you stop immediately. For a slight knock, play on and let the physios come on at the next stoppage. Restart with a drop ball for the team that had possession. Opponents must stay 4 metres away until the ball is in play.']);
 /* ---------- UTIL / STORAGE ---------- */
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -754,7 +805,8 @@ function genInc(opt){
   let pool=TP.filter(p=>p.min<=L&&(!p.second||anyBooked)&&(M.ln?!!(p.off||p.out):M.vr?(!!p.cat&&!p.lnOnly):M.tr?(!p.vro&&!p.lnOnly&&(M.focus==='all'||p.cat===M.focus)):(!p.vro&&!p.lnOnly)));
   let tp;
   if(opt.id)tp=TP.find(p=>p.id===opt.id);
-  else{const ww=p=>p.w*((M.vr&&(p.box||(p.gt&&p.goal)||p.card>=2))?2.4:1)*(M.vr&&SAVE.diff===2&&p.t>=1?1.8:1)*(M.vr&&SAVE.diff===0&&p.t>=2?.3:1)*(M.wx==='rain'&&['trip','late','tactical','behind','serious'].includes(p.id)?1.4:1);const tot=pool.reduce((s,p)=>s+ww(p),0);let r=Math.random()*tot;for(const p of pool){r-=ww(p);if(r<=0){tp=p;break}}tp=tp||pool[0]}
+  else{const ww=p=>rcw(p)*p.w*((M.vr&&(p.box||(p.gt&&p.goal)||p.card>=2))?2.4:1)*(M.vr&&SAVE.diff===2&&p.t>=1?1.8:1)*(M.vr&&SAVE.diff===0&&p.t>=2?.3:1)*(M.wx==='rain'&&['trip','late','tactical','behind','serious'].includes(p.id)?1.4:1);const tot=pool.reduce((s,p)=>s+ww(p),0);let r=Math.random()*tot;for(const p of pool){r-=ww(p);if(r<=0){tp=p;break}}tp=tp||pool[0]}
+  M.recent=M.recent||[];M.recent.push(tp.id);if(M.recent.length>12)M.recent.shift();
   let oi=opt.oi!=null?opt.oi:(Math.random()<.5?0:1);
   if(tp.second){const c=[0,1].filter(i=>live(M.teams[i]).some(p=>p.booked));oi=pick(c)}
   const vi=1-oi,OT=M.teams[oi],VT=M.teams[vi];
@@ -771,11 +823,12 @@ function genInc(opt){
   if(tp.out)sideIdx=tp.inplay?null:(tp.last==='d'?attIdx:1-attIdx);
   if(!M.vr&&!M.ln&&!M.tr&&SAVE.nem&&!tp.out&&!tp.gt&&!tp.off&&!tp.gkO&&tp.side==='o'){const np=live(OT).find(p=>p.nem);if(np&&Math.random()<.45+.08*Math.min(SAVE.nem.cards||0,4))o=np}
   return {tp,o,v,oi,vi,attIdx,defIdx:1-attIdx,dir:attIdx===0?1:-1,box:!!tp.box,
-    t:tp.t||0,cat:tp.cat||null,fogHide:Math.random()<.5,truth:{call:tp.call,sideIdx,card:tp.card},min:mclock(),text:tp.tx(o,v),saw:tp.saw?tp.saw(o,v):''};
+    t:tp.t||0,cat:tp.cat||null,fogHide:Math.random()<.5,truth:{call:tp.call,sideIdx,card:tp.card,drop:(tp.inj||tp.call==='treat')?vi:attIdx},min:mclock(),text:(opt.id?tp.tx:txPick(tp))(o,v),saw:tp.saw?tp.saw(o,v):''};
 }
 function playerOn(inc,idx){return inc.oi===idx?inc.o:inc.v}
 function callLabel(inc,dec){
   if(inc.tp.out){if(dec.call==='out')return (inc.tp.out==='gl'?(dec.sideIdx===inc.attIdx?'Corner':'Goal kick'):'Throw-in')+' · '+M.teams[dec.sideIdx].code;return 'In play'}
+  if(dec.call==='treat')return 'Stop for treatment · drop ball '+M.teams[dec.drop].code;
   if(dec.call==='playon')return inc.tp.gt&&inc.tp.goal?'Goal stands':'Play on';
   if(dec.call==='sim')return 'Simulation by '+M.teams[inc.vi].code+' · Yellow';
   const tn=M.teams[dec.sideIdx].code;
@@ -787,6 +840,7 @@ function callLabel(inc,dec){
 }
 function truthLabel(inc){
   const T=inc.truth;
+  if(T.call==='treat')return callLabel(inc,{call:'treat',drop:T.drop});
   if(T.call==='playon')return callLabel(inc,{call:'playon'});
   if(T.call==='sim')return callLabel(inc,{call:'sim'});
   return callLabel(inc,{call:T.call,sideIdx:T.sideIdx,card:T.card});
@@ -795,6 +849,14 @@ function truthLabel(inc){
 /* ---------- JUDGING ---------- */
 function judge(inc,dec,timedOut){
   const T=inc.truth;let cs=0;
+  if(T.call==='treat'||dec.call==='treat'){
+    let q,tag,cls;
+    if(T.call==='treat'&&dec.call==='treat'){const ok=dec.drop===T.drop;q=ok?1:.6;tag=ok?'Spot on':'Wrong team for the drop ball';cls=ok?'good':'ok'}
+    else if(T.call==='treat'){q=.1;tag='Player needed treatment';cls='bad'}
+    else{q=.3;tag='Unnecessary stoppage';cls='bad'}
+    if(timedOut){q=Math.max(0,q-.25);tag='Too slow';cls='bad'}
+    return{q,tag,cls,cs:q>=.6?1:0,ks:1};
+  }
   if(T.call==='out')cs=dec.call==='out'&&dec.sideIdx===T.sideIdx?1:0;
   else if(T.call==='playon')cs=dec.call==='playon'?1:0;
   else if(T.call==='sim'){cs=dec.call==='sim'?1:0}
@@ -819,6 +881,7 @@ function judge(inc,dec,timedOut){
 }
 function tensionFx(inc,dec,j){
   const T=inc.truth,te=M.tension;
+  if(T.call==='treat'||dec.call==='treat'){const k=j.q>=.95?-5:7;te[0]+=k;te[1]+=k;M.tension=te.map(x=>clamp(x,0,100));return}
   if(j.q>=.95){te[0]-=6;te[1]-=6}
   else if(j.tag==='Too slow'){te[0]+=10;te[1]+=10}
   else if(T.call!=='playon'&&dec.call==='playon')te[1-T.sideIdx]+=20;
@@ -849,7 +912,12 @@ function applyOutcome(inc,dec){
     else out.push('Play continues.');
     return {out,card:0,sent:false,pen:false,advFail:false};
   }
-  if(dec.call==='playon'){out.push('Play continues.')}
+  if(dec.call==='treat'){
+    const pl=inc.v;pl.inj=1;M.lost[h]+=2.2;M.tension[inc.vi]=clamp(M.tension[inc.vi]-4,0,100);
+    out.push('Play is stopped. The physios treat '+pl.name+(inc.truth.call==='treat'?'.':', who is up in no time.'),'Restart with a drop ball to '+T[dec.drop].code+'.');
+    return {out,card:0,sent:false,pen:false,advFail:false};
+  }
+  if(dec.call==='playon'){out.push(inc.truth.call==='treat'?'Play goes on. '+inc.v.name+' is left lying on the grass.':'Play continues.')}
   else if(dec.call==='advantage'){
     const fouled=1-dec.sideIdx,good=inc.truth.call==='advantage';
     if(Math.random()<(good?.85:.35)){
@@ -1082,7 +1150,43 @@ function pitchInit(){
   document.getElementById('rp').classList.remove('on');setTag('LIVE',true);
 }
 window.addEventListener('resize',()=>{if(M)pitchSize()});
-function bgTarget(p,bx,by,t){return{x:clamp(p.bx+(bx-52.5)*.5+Math.sin(t*.9+p.ph)*.6,1,PWm-1),y:clamp(p.by+(by-34)*.22+Math.cos(t*.7+p.ph)*.6,1,PHm-1)}}
+function bgTarget(p,bx,by,t){
+  /* free roam: each player drifts around a wide personal area, sometimes makes a run, and the nearest ones close the ball down */
+  const a=p.ra||(p.ra=1.8+((p.ph*7)%1)*3.2),f=p.rf||(p.rf=.35+((p.ph*3)%1)*.5),ph=p.ph;
+  const dir=p.ti===0?1:-1,gk=p.i===0;
+  const sh=gk?.08:.55;
+  let x=p.bx+(bx-52.5)*sh+Math.sin(t*f+ph)*a*(gk?.2:1.4)+Math.sin(t*f*2.3+ph*2)*a*.5;
+  let y=p.by+(by-34)*(gk?.1:.3)+Math.cos(t*f*.8+ph*1.7)*a*(gk?.4:1.1);
+  const run=Math.max(0,Math.sin(t*.45+ph*3));
+  if(!gk&&run>.55)x+=dir*(run-.55)*14;
+  const d=Math.hypot(bx-x,by-y);
+  if(!gk&&d<20){const k=(1-d/20)*.55;x+=(bx-x)*k;y+=(by-y)*k}
+  return{x:clamp(x,1,PWm-1),y:clamp(y,1,PHm-1)}
+}
+function sceneCaps(sc,inc){
+  const tp=inc.tp,c=tp.cue||{},tc=sc.tc<90?sc.tc:sc.dur*.5,L=[];
+  if(tp.off){L.push([0,'Pass is played'],[Math.max(.2,tc-.3),'Attacker runs onto it'],[tc,'Ball played · freeze'])}
+  else if(tp.out){L.push([0,'Ball heads for the line'],[tc,'Is it over the line?'])}
+  else if(tp.gt){L.push([0,tp.bu?'Build-up':'Attack builds'],[tc-.3,tp.gl?'Ball at the line':'Ball played in'])}
+  else if(tp.inj||tp.call==='treat'){L.push([0,M.teams[inc.vi].code+' in possession'],[Math.max(.3,tc-.2),'Player goes down'],[tc+.5,'Is he badly hurt?'])}
+  else if(c.h){L.push([0,'Ball is played in'],[Math.max(.2,tc-.3),'Ball meets the arm'],[tc+.4,inc.box?'Inside the penalty area':'Outside the area'])}
+  else if(tp.id==='fight'||/^fight|brawl/.test(tp.scene||tp.id)){L.push([0,'Tempers rise'],[tc,'Players square up'])}
+  else{
+    L.push([0,'Runs with the ball']);
+    L.push([Math.max(.25,tc-.5),c.p?'Hand on the shirt':c.l?'Challenge arrives late':c.b?'Goes for the ball':c.g?'Defender closes in':'Challenge comes in']);
+    L.push([tc,c.g?'No contact':c.b&&!c.l?'Ball won cleanly':c.p?'Pulls him back':'Contact']);
+    L.push([tc+.5,c.f?'Player goes down':'Play continues']);
+  }
+  if(inc.box&&!tp.off&&!tp.out)L.push([Math.max(0,tc-.9),'Inside the penalty area']);
+  return L.sort((a,b)=>a[0]-b[0]);
+}
+function drawCaption(t){
+  if(!R||!R.caps)return;let c=null;for(const q of R.caps)if(t>=q[0])c=q[1];if(!c)return;
+  cx.save();cx.font='700 12px system-ui,sans-serif';const w=cx.measureText(c).width+22;
+  cx.fillStyle='rgba(10,14,24,.78)';cx.strokeStyle='rgba(255,255,255,.28)';cx.lineWidth=1;
+  const x=PW/2-w/2,y=8;cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,24,12):cx.rect(x,y,w,24);cx.fill();cx.stroke();
+  cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(c,PW/2,y+12);cx.restore();
+}
 function pitchIncident(inc){
   const sc=buildScene(inc),N=Math.ceil(sc.dur*30)+1;
   /* background players: simulated once from where they stand now, so every replay is identical */
@@ -1101,7 +1205,7 @@ function pitchIncident(inc){
     }));
   }
   const slow=!!inc.var||M.slow;
-  R={sc,bg,frames,t:0,speed:slow?.25:1,play:true,zoom:inc.var?1:0,fired:false,user:false,drag:false,loop:!!inc.var};
+  R={caps:sceneCaps(sc,inc),sc,bg,frames,t:0,speed:slow?.25:1,play:true,zoom:inc.var?1:0,fired:false,user:false,drag:false,loop:!!inc.var};
   PI=inc;setTag(inc.var?'VAR · SLOW MOTION':'LIVE',true);
   document.getElementById('rp').classList.add('on');syncRp();
 }
@@ -1216,6 +1320,7 @@ function drawScene(dt){
   const [bx,by]=toPx(b.x,b.y),bz=(b.z||0)*CAM.s*.6;
   cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(bx,by+1,3.2,1.6,0,0,7);cx.fill();
   cx.beginPath();cx.arc(bx,by-bz,Math.max(3.2,CAM.s*.5),0,7);cx.fillStyle='#fff';cx.fill();cx.lineWidth=1;cx.strokeStyle='rgba(0,0,0,.6)';cx.stroke();
+  drawCaption(t);
   /* clock */
   cx.fillStyle='rgba(0,0,0,.55)';cx.font='700 10px -apple-system,system-ui,sans-serif';cx.textAlign='right';
   cx.fillText((R.speed<1?'SLOW ':'')+t.toFixed(1)+'s',PW-10,PH-48);
@@ -1407,7 +1512,13 @@ function step1(){
     lnTm=setTimeout(()=>{if(M&&M.phase==='inc'&&M.inc===inc){toast('Too slow. The flag stayed down.');decide({call:'playon',sideIdx:null,card:0})}},6700);return;
   }
   const pen=inc.box&&inc.oi===inc.defIdx;
-  o.innerHTML=`<button class="opt wide" data-a="playon">Play on</button><button class="opt" data-a="foul" data-s="${inc.oi}"><span>Foul</span><small>${pen?'Penalty':'Free kick'}</small></button><button class="opt" data-a="sim"><span>Dive</span><small>Simulation</small></button>`;
+  o.innerHTML=`<button class="opt wide" data-a="playon">Play on</button><button class="opt" data-a="foul" data-s="${inc.oi}"><span>Foul</span><small>${pen?'Penalty':'Free kick'}</small></button><button class="opt" data-a="sim"><span>Dive</span><small>Simulation</small></button><button class="opt wide" data-a="treat" style="border-style:dashed"><span>Stop for treatment</span><small>Drop ball</small></button>`;
+}
+function stepDrop(){
+  const inc=M.inc,T=M.teams,o=$('#opts');o.className='';
+  o.innerHTML=`<div class="row" style="margin-top:12px;font-size:14px;color:var(--mute)"><button class="chip" id="back">‹ Change</button><span>Drop ball · who gets it?</span></div>
+  <div class="mute" style="font-size:13px;margin:8px 0">The ball goes to the team that had possession when you stopped play (shown on the minimap).</div>
+  <div class="opts"><button class="opt" data-a="drop" data-s="0"><span>${T[0].name}</span><small>${T[0].code}</small></button><button class="opt" data-a="drop" data-s="1"><span>${T[1].name}</span><small>${T[1].code}</small></button></div>`;
 }
 function step2(i){
   const inc=M.inc,T=M.teams,pen=inc.box&&i===inc.defIdx,o=$('#opts');o.className='';
@@ -1429,6 +1540,8 @@ $('#sh-inc').addEventListener('click',e=>{
   else if(a==='foul')step2(s);
   else if(a==='card')decide({call:'foul',sideIdx:s,card:+b.dataset.c,warn:b.dataset.w==='1'});
   else if(a==='sim')decide({call:'sim',sideIdx:M.inc.vi,card:1});
+  else if(a==='treat')stepDrop();
+  else if(a==='drop')decide({call:'treat',sideIdx:null,card:0,drop:s});
   else if(a==='adv')decide({call:'advantage',sideIdx:s,card:0});
 });
 function decide(dec){
